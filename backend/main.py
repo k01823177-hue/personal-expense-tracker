@@ -278,6 +278,69 @@ async def upload_receipt(request: Request, expense_id: int, file: UploadFile = F
     return result
 
 
+@app.post("/expenses/import", tags=["expenses"])
+@limiter.limit("10/minute")
+async def import_expenses(request: Request, file: UploadFile = File(...)):
+    contents = await file.read()
+    # Parse CSV and insert expenses
+    import csv
+    import io
+    from datetime import date
+    
+    text = contents.decode("utf-8")
+    reader = csv.DictReader(io.StringIO(text))
+    created = 0
+    errors = []
+    
+    for row_num, row in enumerate(reader, start=2):
+        try:
+            title = row.get("Title", "").strip()
+            category_name = row.get("Category", "").strip()
+            amount_str = row.get("Amount", "").strip()
+            date_str = row.get("Date", "").strip()
+            status = row.get("Status", "Planned").strip()
+            
+            if not title:
+                errors.append({"row": row_num, "title": "", "errors": ["Title is required"]})
+                continue
+            if not category_name:
+                errors.append({"row": row_num, "title": title, "errors": ["Category is required"]})
+                continue
+            try:
+                amount = float(amount_str)
+                if amount <= 0:
+                    raise ValueError()
+            except ValueError:
+                errors.append({"row": row_num, "title": title, "errors": ["Amount must be a number greater than 0"]})
+                continue
+            try:
+                expense_date = date.fromisoformat(date_str)
+            except ValueError:
+                errors.append({"row": row_num, "title": title, "errors": ["Invalid date format (use YYYY-MM-DD)"]})
+                continue
+            if status not in ("Planned", "Paid"):
+                errors.append({"row": row_num, "title": title, "errors": ["Status must be Planned or Paid"]})
+                continue
+            
+            # Find category
+            cat = await conn.execute("SELECT id FROM categories WHERE name = ?", (category_name,))
+            cat_row = await cur.fetchone()
+            if cat_row is None:
+                errors.append({"row": row_num, "title": title, "errors": [f"Category '{category_name}' not found"]})
+                continue
+            
+            await conn.execute(
+                "INSERT INTO expenses (title, category_id, amount, expense_date, status) VALUES (?, ?, ?, ?, ?)",
+                (title, cat_row["id"], amount, expense_date.isoformat(), status),
+            )
+            created += 1
+        except Exception as e:
+            errors.append({"row": row_num, "title": row.get("Title", ""), "errors": [str(e)]})
+    
+    await conn.commit()
+    return {"created": created, "errors": errors, "error_rows": errors}
+
+
 @app.get("/expenses/{expense_id}/receipts", tags=["receipts"])
 @limiter.limit("60/minute")
 async def list_receipts(request: Request, expense_id: int):

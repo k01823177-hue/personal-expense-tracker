@@ -16,7 +16,7 @@ RUPEES = alt.Axis(labelExpr="'₹' + format(datum.value, ',')", tickCount=5)
 
 
 def draw(chart):
-    st.altair_chart(chart.properties(background="transparent"), width="stretch")
+    st.altair_chart(chart.properties(background="transparent"), use_container_width=True)
 
 
 def render():

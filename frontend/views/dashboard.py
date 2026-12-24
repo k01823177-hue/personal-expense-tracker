@@ -2,6 +2,7 @@
 
 import streamlit as st
 from datetime import date
+from html import escape
 
 from frontend.api_client import (
     create_budget,
@@ -9,8 +10,8 @@ from frontend.api_client import (
     get_budgets,
     get_categories,
     get_expenses,
-    get_monthly_by_category,
-    get_status_counts,
+    summary_monthly_by_category as get_monthly_by_category,
+    summary_status_counts as get_status_counts,
     update_budget,
 )
 from frontend.ui import money, month_name, nice_date
@@ -25,7 +26,7 @@ def set_budget_dialog(cats: list, month: str):
     category = st.selectbox("Category", names)
     limit_amount = st.number_input("Limit (₹)", value=None, min_value=0.01, step=100.0, format="%.2f")
 
-    if st.button("Set budget", type="primary", width="stretch"):
+    if st.button("Set budget", type="primary", use_container_width=True):
         if limit_amount is None or limit_amount <= 0:
             st.error("Enter a limit greater than 0.")
             return
@@ -42,6 +43,7 @@ def render():
     if err:
         st.error(err)
         return
+    names = {c["id"]: c["name"] for c in cats}
 
     counts, err1 = get_status_counts()
     monthly, err2 = get_monthly_by_category()

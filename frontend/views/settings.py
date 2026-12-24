@@ -41,7 +41,7 @@ def render():
     )
 
     col1, col2 = st.columns(2)
-    if col1.button("Save settings", type="primary", width='stretch'):
+    if col1.button("Save settings", type="primary", use_container_width=True):
         _, err = set_setting("currency", currency)
         if err:
             st.error(err)

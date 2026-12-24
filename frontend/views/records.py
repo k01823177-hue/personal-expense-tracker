@@ -55,7 +55,7 @@ def edit_dialog(exp: dict, cats: list):
     status = st.radio("Status", ["Planned", "Paid"], horizontal=True,
                       index=0 if exp["status"] == "Planned" else 1, key=f"status_{key}")
 
-    if st.button("Save changes", type="primary", width="stretch", key=f"save_{key}"):
+    if st.button("Save changes", type="primary", use_container_width=True, key=f"save_{key}"):
         if not title.strip():
             st.error("Enter a title.")
             return
@@ -80,13 +80,13 @@ def delete_dialog(exp: dict):
     """Confirm deletion of an expense."""
     st.write(f"Delete **{exp['title']}** ({money(exp['amount'])}? You cannot undo this.")
     yes, no = st.columns(2)
-    if yes.button("Delete", type="primary", width="stretch"):
+    if yes.button("Delete", type="primary", use_container_width=True):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
         else:
             finish("Expense deleted")
-    if no.button("Keep it", width="stretch"):
+    if no.button("Keep it", use_container_width=True):
         st.rerun()
 
 
@@ -94,7 +94,7 @@ def delete_dialog(exp: dict):
 def add_category_dialog():
     """Add a new category."""
     new_name = st.text_input("Category name", placeholder="For example: Utilities")
-    if st.button("Create category", type="primary", width="stretch"):
+    if st.button("Create category", type="primary", use_container_width=True):
         if not new_name.strip():
             st.error("Enter a category name.")
             return
@@ -255,7 +255,7 @@ def render():
     label.markdown(f"Selected: **{exp['title']}**")
     if edit.button("Edit", use_container_width=True):
         edit_dialog(exp, cats)
-    if delete.button("Delete", type="primary", width="stretch"):
+    if delete.button("Delete", type="primary", use_container_width=True):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
@@ -272,7 +272,7 @@ def render():
         for r in receipts:
             col_r, col_d = st.columns([6, 1])
             col_r.caption(f"📄 {r['filename']}  ({r['uploaded_at']})")
-            if col_d.button("Delete", key=f"del_receipt_{r['id']}", width="stretch"):
+            if col_d.button("Delete", key=f"del_receipt_{r['id']}", use_container_width=True):
                 _, err = delete_receipt(r["id"])
                 if err:
                     st.error(err)

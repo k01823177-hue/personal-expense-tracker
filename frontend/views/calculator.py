@@ -44,7 +44,7 @@ def render():
                     on_click=press,
                     args=(key,),
                     type="primary" if key == "=" else "secondary",
-                    width="stretch",
+                    use_container_width=True,
                 )
 
         if "sum_error" in st.session_state:
@@ -57,6 +57,6 @@ def render():
         except ValueError:
             return
         st.markdown(f"Answer: **{money(result) if result >= 0 else result}**")
-        if result > 0 and st.button("Use as expense amount", width="stretch"):
+        if result > 0 and st.button("Use as expense amount", use_container_width=True):
             st.session_state["prefill_amount"] = float(result)
             st.switch_page(st.session_state["add_page"])
