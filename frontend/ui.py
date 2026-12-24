@@ -76,7 +76,8 @@ div[role="dialog"], [data-testid="stMetric"] {
 
 def money(value) -> str:
     """Format amount with currency symbol from settings."""
-    symbol = get_setting("currency", "₹")[0] or "₹"
+    symbol, _ = get_setting("currency") or ("₹", None)
+    symbol = symbol or "₹"
     whole, paise = f"{float(value):.2f}".split(".")
     head, tail = whole[:-3], whole[-3:]
     groups = []
@@ -87,7 +88,8 @@ def money(value) -> str:
 
 
 def nice_date(iso: str) -> str:
-    fmt = get_setting("date_format", "DD/MM/YYYY")[0] or "DD/MM/YYYY"
+    fmt, _ = get_setting("date_format") or ("DD/MM/YYYY", None)
+    fmt = fmt or "DD/MM/YYYY"
     py_fmt = fmt.replace("YYYY", "%Y").replace("MM", "%m").replace("DD", "%d")
     return date.fromisoformat(iso).strftime(py_fmt)
 
