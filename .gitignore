@@ -1,0 +1,33 @@
+# Venv and environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Environment
+.env
+.env.local
+
+# SQLite database
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Input documents from the teacher - keep out of GitHub
+docs/instruction.pdf
+docs/New_List_Problem_Statements (1).xlsx
+docs/AI Skill Lab Report format.docx
