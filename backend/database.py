@@ -74,6 +74,12 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
                 "INSERT INTO categories (name) VALUES (?)",
                 [("Food",), ("Travel",), ("Bills",), ("Shopping",), ("Other",)],
             )
+        existing_settings = conn.execute("SELECT COUNT(*) AS c FROM user_settings").fetchone()["c"]
+        if existing_settings == 0:
+            conn.executemany(
+                "INSERT INTO user_settings (key, value) VALUES (?, ?)",
+                [("currency", "\u20b9"), ("date_format", "DD/MM/YYYY")],
+            )
         conn.commit()
     finally:
         conn.close()

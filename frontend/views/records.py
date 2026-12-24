@@ -40,7 +40,7 @@ def edit_dialog(exp, cats):
     status = st.radio("Status", ["Planned", "Paid"], horizontal=True,
                       index=0 if exp["status"] == "Planned" else 1, key=f"status_{key}")
 
-    if st.button("Save changes", type="primary", use_container_width=True, key=f"save_{key}"):
+    if st.button("Save changes", type="primary", width='stretch', key=f"save_{key}"):
         if not title.strip():
             st.error("Enter a title.")
             return
@@ -61,20 +61,20 @@ def edit_dialog(exp, cats):
 def delete_dialog(exp):
     st.write(f"Delete **{exp['title']}** ({money(exp['amount'])})? You cannot undo this.")
     yes, no = st.columns(2)
-    if yes.button("Delete", type="primary", use_container_width=True):
+    if yes.button("Delete", type="primary", width='stretch'):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
         else:
             finish("Expense deleted")
-    if no.button("Keep it", use_container_width=True):
+    if no.button("Keep it", width='stretch'):
         st.rerun()
 
 
 @st.dialog("Add category")
 def add_category_dialog():
     new_name = st.text_input("Category name", placeholder="For example: Utilities")
-    if st.button("Create category", type="primary", use_container_width=True):
+    if st.button("Create category", type="primary", width='stretch'):
         if not new_name.strip():
             st.error("Enter a category name.")
             return
@@ -101,7 +101,7 @@ def render():
     with st.expander("Manage categories", expanded=False):
         col_add, col_btn = st.columns([4, 1])
         col_add.text_input("New category name", key="new_cat_name", placeholder="For example: Utilities")
-        if col_btn.button("Add", use_container_width=True, key="add_cat_btn"):
+        if col_btn.button("Add", width='stretch', key="add_cat_btn"):
             name = st.session_state.get("new_cat_name", "").strip()
             if not name:
                 st.error("Enter a category name.")
@@ -127,7 +127,7 @@ def render():
     presets = st.columns(5)
     preset_labels = ["All time", "Last 7 days", "Last 30 days", "This month", "Custom"]
     for i, label in enumerate(preset_labels):
-        if presets[i].button(label, use_container_width=True, key=f"preset_{label}"):
+        if presets[i].button(label, width='stretch', key=f"preset_{label}"):
             st.session_state["date_preset"] = label
             if label == "All time":
                 st.session_state["preset_from"] = None
@@ -189,7 +189,7 @@ def render():
         data=csv_data,
         file_name="expenses.csv",
         mime="text/csv",
-        use_container_width=True,
+        width='stretch',
     )
 
     # --- Import CSV ---
@@ -204,7 +204,7 @@ def render():
         data=sample_csv,
         file_name="expenses_template.csv",
         mime="text/csv",
-        use_container_width=True,
+        width='stretch',
     )
     uploaded = st.file_uploader("Import expenses CSV", type=["csv"], key="import_csv_uploader")
     if uploaded is not None:
@@ -234,7 +234,7 @@ def render():
     event = st.dataframe(
         styled,
         hide_index=True,
-        use_container_width=True,
+        width='stretch',
         on_select="rerun",
         selection_mode="single-row",
         column_config={"Date": st.column_config.DateColumn(format="DD MMM YYYY")},
@@ -248,25 +248,25 @@ def render():
     exp = expenses[picked[0]]
     label, edit, delete = st.columns([4, 1, 1], vertical_alignment="center")
     label.markdown(f"Selected: **{exp['title']}**")
-    if edit.button("Edit", use_container_width=True):
+    if edit.button("Edit", width='stretch'):
         edit_dialog(exp, cats)
     
     # Two-step delete: first click arms, second click confirms
     pending_delete_id = st.session_state.get("pending_delete_id")
     if pending_delete_id == exp["id"]:
-        if delete.button("Delete again to confirm", use_container_width=True, type="primary"):
+        if delete.button("Delete again to confirm", width='stretch', type="primary"):
             _, err = delete_expense(exp["id"])
             if err:
                 st.error(err)
             else:
                 st.session_state["pending_delete_id"] = None
                 finish("Expense deleted")
-        if delete.button("Cancel", use_container_width=True):
+        if delete.button("Cancel", width='stretch'):
             st.session_state["pending_delete_id"] = None
             st.rerun()
         st.caption("⚠️ Click Delete again within a few seconds to confirm, or click Cancel.")
     else:
-        if delete.button("Delete", use_container_width=True):
+        if delete.button("Delete", width='stretch'):
             st.session_state["pending_delete_id"] = exp["id"]
             st.rerun()
 
@@ -280,7 +280,7 @@ def render():
         for r in receipts:
             col_r, col_d = st.columns([6, 1])
             col_r.caption(f"📄 {r['filename']}  ({r['uploaded_at']})")
-            if col_d.button("Delete", key=f"del_receipt_{r['id']}", use_container_width=True):
+            if col_d.button("Delete", key=f"del_receipt_{r['id']}", width='stretch'):
                 _, err = delete_receipt(r["id"])
                 if err:
                     st.error(err)

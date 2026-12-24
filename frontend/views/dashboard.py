@@ -12,6 +12,28 @@ from frontend.api_client import (create_budget, get_budget_spending,
 from frontend.ui import money, month_name, nice_date
 
 
+@st.dialog("Set budget")
+def set_budget_dialog(cats, month):
+    """Open a dialog to set a monthly budget for a category."""
+    names = [c["name"] for c in cats]
+    ids = {c["name"]: c["id"] for c in cats}
+
+    category = st.selectbox("Category", names)
+    limit = st.number_input("Limit (₹)", value=None, min_value=0.01,
+                            step=1.0, format="%.2f")
+
+    if st.button("Set budget", type="primary", width='stretch'):
+        if limit is None or limit <= 0:
+            st.error("Enter a limit greater than 0.")
+            return
+        _, err = create_budget(ids[category], month, round(float(limit), 2))
+        if err:
+            st.error(err)
+        else:
+            st.success("Budget set")
+            st.rerun()
+
+
 def render():
     counts, err1 = get_status_counts()
     monthly, err2 = get_monthly_by_category()
@@ -65,6 +87,8 @@ def render():
         )
     st.html(f'<div class="sheet">{body}</div>')
 
+    names = {c["id"]: c["name"] for c in cats}
+
     # --- Budgets for selected month ---
     budgets, berr = get_budgets()
     spending, serr = get_budget_spending(month) if month else ({}, None)
@@ -89,8 +113,8 @@ def render():
 
     col_b, col_add = st.columns([4, 1])
     col_b.text_input("Category name", key="new_budget_cat", placeholder="For example: Food")
-    if col_add.button("Set budget", use_container_width=True, key="add_budget_btn"):
-        set_budget_dialog(cats)
+    if col_add.button("Set budget", width='stretch', key="add_budget_btn"):
+        set_budget_dialog(cats, month)
 
     st.divider()
 
@@ -101,7 +125,6 @@ def render():
     c.metric("Planned", counts.get("Planned", 0))
 
     st.subheader("Latest expenses")
-    names = {c["id"]: c["name"] for c in cats}
     latest = sorted(expenses, key=lambda e: (e["expense_date"], e["id"]), reverse=True)[:5]
     body = ""
     for e in latest:
