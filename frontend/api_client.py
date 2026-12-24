@@ -49,7 +49,9 @@ def create_category(name: str) -> Tuple[Optional[Dict], Optional[str]]:
 
 
 def create_expense(title: str, category_id: int, amount: float,
-                   expense_date: str, status: str) -> Tuple[Optional[Dict], Optional[str]]:
+                   expense_date: str, status: str,
+                   recurring: bool = False,
+                   recurrence_type: Optional[str] = None) -> Tuple[Optional[Dict], Optional[str]]:
     try:
         r = requests.post(f"{BASE_URL}/expenses", json={
             "title": title,
@@ -57,6 +59,8 @@ def create_expense(title: str, category_id: int, amount: float,
             "amount": amount,
             "expense_date": expense_date,
             "status": status,
+            "recurring": recurring,
+            "recurrence_type": recurrence_type,
         }, timeout=10)
         if r.status_code == 201:
             return r.json(), None
