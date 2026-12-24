@@ -1,5 +1,7 @@
 """FastAPI backend for Personal Expense Tracker."""
 
+import csv
+import io
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
@@ -10,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
 
 from pathlib import Path
-from backend.database import init_db
+from backend.database import get_connection, init_db
 from backend.errors import AppError, validation_error, not_found_error
 import sqlite3
 from backend.schemas import (
@@ -298,3 +300,94 @@ def delete_setting(key: str):
     finally:
         conn.close()
     return {"key": key, "deleted": True}
+
+
+# --- CSV Import ---
+
+
+@app.post("/expenses/import", tags=["expenses"])
+def import_expenses_csv(file: UploadFile = File(...)):
+    contents = file.file.read()
+    try:
+        text = contents.decode("utf-8")
+    except UnicodeDecodeError:
+        return JSONResponse(
+            status_code=400,
+            content={"error": {"code": "invalid_file", "message": "File is not valid UTF-8", "fields": []}},
+        )
+
+    reader = csv.DictReader(io.StringIO(text))
+    # Normalize headers to lowercase for comparison
+    raw_fieldnames = reader.fieldnames or []
+    field_map = {h.lower().strip(): h for h in raw_fieldnames}
+    header = set(field_map.keys())
+    # Map "date" to "expense_date" for required column check
+    if "date" in header:
+        header.add("expense_date")
+        field_map["expense_date"] = field_map["date"]
+    required_columns = {"title", "category", "amount", "expense_date", "status"}
+    missing = required_columns - header
+    if missing:
+        missing_display = [m if m != "expense_date" else "date" for m in missing]
+        return JSONResponse(
+            status_code=400,
+            content={"error": {"code": "missing_columns", "message": f"Missing columns: {', '.join(sorted(missing_display))}", "fields": list(missing)}},
+        )
+
+    created = []
+    errors = []
+    conn = get_connection()
+    try:
+        for row_num, row in enumerate(reader, start=2):
+            # Normalize row keys to lowercase
+            row_lower = {k.lower().strip(): v for k, v in row.items()}
+            title = (row_lower.get("title") or "").strip()
+            category_name = (row_lower.get("category") or "").strip()
+            amount_str = (row_lower.get("amount") or "").strip()
+            expense_date = (row_lower.get("expense_date") or row_lower.get("date") or "").strip()
+            status = (row_lower.get("status") or "Planned").strip()
+
+            row_errors = []
+
+            if not title:
+                row_errors.append("Title is required")
+            if not category_name:
+                row_errors.append("Category is required")
+            else:
+                cat = conn.execute("SELECT id FROM categories WHERE name = ? COLLATE NOCASE", (category_name,)).fetchone()
+                if cat is None:
+                    row_errors.append(f"Unknown category: {category_name}")
+                else:
+                    category_id = cat["id"]
+
+            try:
+                amount = float(amount_str)
+                if amount <= 0:
+                    row_errors.append("Amount must be positive")
+            except ValueError:
+                row_errors.append("Invalid amount")
+                amount = None
+
+            try:
+                date.fromisoformat(expense_date)
+            except ValueError:
+                row_errors.append("Invalid date (use YYYY-MM-DD)")
+
+            if status not in ("Planned", "Paid"):
+                row_errors.append("Status must be Planned or Paid")
+
+            if row_errors:
+                errors.append({"row": row_num, "title": title, "errors": row_errors})
+                continue
+
+            conn.execute(
+                "INSERT INTO expenses (title, category_id, amount, expense_date, status) VALUES (?, ?, ?, ?, ?)",
+                (title, category_id, amount, expense_date, status),
+            )
+            created.append({"row": row_num, "title": title})
+
+        conn.commit()
+    finally:
+        conn.close()
+
+    return {"created": len(created), "errors": len(errors), "created_expenses": created, "error_rows": errors}

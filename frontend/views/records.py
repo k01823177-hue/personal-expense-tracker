@@ -192,6 +192,34 @@ def render():
         use_container_width=True,
     )
 
+    # --- Import CSV ---
+    st.divider()
+    st.subheader("Import expenses from CSV")
+    st.caption("CSV columns: Date, Title, Category, Amount, Status (Planned/Paid)")
+    sample_csv = """Date,Title,Category,Amount,Status
+2026-12-25,Coffee,Food,4.50,Paid
+2026-12-25,Bus pass,Travel,20.00,Planned"""
+    st.download_button(
+        "Download CSV template",
+        data=sample_csv,
+        file_name="expenses_template.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    uploaded = st.file_uploader("Import expenses CSV", type=["csv"], key="import_csv_uploader")
+    if uploaded is not None:
+        file_bytes = uploaded.read()
+        result, err = import_expenses(file_bytes, uploaded.name)
+        if err:
+            st.error(err)
+        else:
+            st.success(f"Imported {result['created']} expenses.")
+            if result.get("error_rows"):
+                st.warning(f"{result['errors']} rows had errors:")
+                for er in result["error_rows"]:
+                    st.caption(f"Row {er['row']} ({er['title']}): {', '.join(er['errors'])}")
+            st.rerun()
+
     table = pd.DataFrame({
         "Date": [date.fromisoformat(e["expense_date"]) for e in expenses],
         "Title": [e["title"] for e in expenses],

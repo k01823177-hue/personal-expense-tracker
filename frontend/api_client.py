@@ -306,3 +306,20 @@ def set_setting(key: str, value: str) -> Tuple[None, Optional[str]]:
         return None, f"Failed to set setting: {r.status_code}"
     except requests.exceptions.RequestException as e:
         return None, str(e)
+
+
+# --- Import Expenses ---
+
+
+def import_expenses(file_bytes: bytes, filename: str) -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        files = {"file": (filename, file_bytes)}
+        r = requests.post(f"{BASE_URL}/expenses/import", files=files, timeout=30)
+        if r.status_code == 200:
+            return r.json(), None
+        if r.status_code == 400:
+            body = r.json()
+            return None, body.get("error", {}).get("message", "Import failed")
+        return None, f"Import failed: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
