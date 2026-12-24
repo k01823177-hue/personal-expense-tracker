@@ -1,11 +1,19 @@
 """Expenses: table of all records with search, filters, edit and delete."""
 
 from datetime import date
+import csv
+import io
 
 import pandas as pd
 import streamlit as st
 
-from frontend.api_client import delete_expense, get_categories, get_expenses, update_expense
+from frontend.api_client import (
+    create_category,
+    delete_expense,
+    get_categories,
+    get_expenses,
+    update_expense,
+)
 from frontend.ui import money
 
 
@@ -63,6 +71,21 @@ def delete_dialog(exp):
         st.rerun()
 
 
+@st.dialog("Add category")
+def add_category_dialog():
+    new_name = st.text_input("Category name", placeholder="For example: Utilities")
+    if st.button("Create category", type="primary", use_container_width=True):
+        if not new_name.strip():
+            st.error("Enter a category name.")
+            return
+        _, err = create_category(new_name.strip())
+        if err:
+            st.error(err)
+        else:
+            st.success(f"Added category '{new_name.strip()}'.")
+            st.rerun()
+
+
 def render():
     st.title("Expenses")
     if "flash" in st.session_state:
@@ -74,14 +97,58 @@ def render():
         return
     names = {c["id"]: c["name"] for c in cats}
 
+    # --- Category management ---
+    with st.expander("Manage categories", expanded=False):
+        col_add, col_btn = st.columns([4, 1])
+        col_add.text_input("New category name", key="new_cat_name", placeholder="For example: Utilities")
+        if col_btn.button("Add", use_container_width=True, key="add_cat_btn"):
+            name = st.session_state.get("new_cat_name", "").strip()
+            if not name:
+                st.error("Enter a category name.")
+            else:
+                _, err = create_category(name)
+                if err:
+                    st.error(err)
+                else:
+                    st.success(f"Added category '{name}'.")
+                    st.session_state["new_cat_name"] = ""
+                    st.rerun()
+        st.caption("Current: " + ", ".join(sorted(names.values())))
+
+    st.divider()
+
+    # --- Search & filters ---
     search, category, status = st.columns([3, 2, 2])
     text = search.text_input("Search title", placeholder="For example: lunch")
     chosen_category = category.selectbox("Category", ["All"] + list(names.values()))
     chosen_status = status.selectbox("Status", ["All", "Planned", "Paid"])
+    # Quick date presets
+    today = date.today()
+    presets = st.columns(5)
+    preset_labels = ["All time", "Last 7 days", "Last 30 days", "This month", "Custom"]
+    for i, label in enumerate(preset_labels):
+        if presets[i].button(label, use_container_width=True, key=f"preset_{label}"):
+            st.session_state["date_preset"] = label
+            if label == "All time":
+                st.session_state["preset_from"] = None
+                st.session_state["preset_to"] = None
+            elif label == "Last 7 days":
+                st.session_state["preset_from"] = today - pd.Timedelta(days=7)
+                st.session_state["preset_to"] = today
+            elif label == "Last 30 days":
+                st.session_state["preset_from"] = today - pd.Timedelta(days=30)
+                st.session_state["preset_to"] = today
+            elif label == "This month":
+                st.session_state["preset_from"] = today.replace(day=1)
+                st.session_state["preset_to"] = today
+            st.rerun()
+
     with st.expander("Filter by date or amount"):
         a, b = st.columns(2)
-        date_from = a.date_input("From date", value=None, format="DD/MM/YYYY")
-        date_to = b.date_input("To date", value=None, format="DD/MM/YYYY")
+        default_from = st.session_state.get("preset_from")
+        default_to = st.session_state.get("preset_to")
+        date_from = a.date_input("From date", value=default_from, format="DD/MM/YYYY", key="date_from_input")
+        date_to = b.date_input("To date", value=default_to, format="DD/MM/YYYY", key="date_to_input")
         amount_min = a.number_input("Smallest amount (₹)", value=None, min_value=0.0)
         amount_max = b.number_input("Largest amount (₹)", value=None, min_value=0.0)
 
@@ -103,6 +170,27 @@ def render():
 
     total = sum(float(e["amount"]) for e in expenses)
     st.markdown(f"**{len(expenses)}** shown, adding up to **{money(total)}**")
+
+    # --- Export CSV ---
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Date", "Title", "Category", "Status", "Amount (₹)"])
+    for e in expenses:
+        writer.writerow([
+            e["expense_date"],
+            e["title"],
+            names.get(e["category_id"], ""),
+            e["status"],
+            f"{float(e['amount']):,.2f}",
+        ])
+    csv_data = buf.getvalue()
+    st.download_button(
+        "Export CSV",
+        data=csv_data,
+        file_name="expenses.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
 
     table = pd.DataFrame({
         "Date": [date.fromisoformat(e["expense_date"]) for e in expenses],

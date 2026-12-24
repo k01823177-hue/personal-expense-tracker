@@ -77,3 +77,20 @@ class ExpenseOut(ExpenseBase):
     id: int
 
     model_config = {"from_attributes": True}
+
+
+class BudgetBase(BaseModel):
+    category_id: int = Field(gt=0)
+    month: str  # YYYY-MM
+    limit_amount: Decimal = Field(gt=0, decimal_places=2)
+
+
+class BudgetCreate(BudgetBase):
+    pass
+
+
+class BudgetOut(BudgetBase):
+    id: int
+
+    model_config = {"from_attributes": True}
+

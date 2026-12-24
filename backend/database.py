@@ -39,6 +39,15 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
                 status TEXT NOT NULL DEFAULT 'Planned' CHECK(status IN ('Planned', 'Paid')),
                 FOREIGN KEY (category_id) REFERENCES categories(id)
             );
+
+            CREATE TABLE IF NOT EXISTS budgets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_id INTEGER NOT NULL,
+                month TEXT NOT NULL,
+                limit_amount REAL NOT NULL CHECK(limit_amount > 0),
+                UNIQUE(category_id, month),
+                FOREIGN KEY (category_id) REFERENCES categories(id)
+            );
             """
         )
         existing = conn.execute("SELECT COUNT(*) AS c FROM categories").fetchone()["c"]

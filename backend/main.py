@@ -13,6 +13,7 @@ from backend.database import init_db
 from backend.errors import AppError, validation_error, not_found_error
 import sqlite3
 from backend.schemas import (
+    BudgetCreate, BudgetOut,
     CategoryCreate, CategoryOut,
     ExpenseCreate, ExpenseOut,
     ExpenseUpdate,
@@ -154,3 +155,34 @@ def summary_status_counts_endpoint():
 @app.get("/summary/monthly-by-category", tags=["summary"])
 def summary_monthly_by_category_endpoint():
     return crud.summary_monthly_by_category()
+
+
+# --- Budgets ---
+
+
+@app.get("/budgets", response_model=List[BudgetOut], tags=["budgets"])
+def list_budgets():
+    return crud.list_budgets()
+
+
+@app.post("/budgets", response_model=BudgetOut, status_code=201, tags=["budgets"])
+def create_budget(budget_in: BudgetCreate):
+    return crud.create_budget(budget_in)
+
+
+@app.put("/budgets/{budget_id}", response_model=BudgetOut, tags=["budgets"])
+def update_budget(budget_id: int, limit_amount: float):
+    return crud.update_budget(budget_id, limit_amount)
+
+
+@app.delete("/budgets/{budget_id}", status_code=204, tags=["budgets"])
+def delete_budget(budget_id: int):
+    ok = crud.delete_budget(budget_id)
+    if not ok:
+        raise not_found_error("Budget")
+    return None
+
+
+@app.get("/budgets/{month}/spending", tags=["budgets"])
+def budget_spending(month: str):
+    return crud.get_budget_spending(month)

@@ -5,8 +5,10 @@ from html import escape
 
 import streamlit as st
 
-from frontend.api_client import (get_categories, get_expenses,
-                                 get_monthly_by_category, get_status_counts)
+from frontend.api_client import (create_budget, get_budget_spending,
+                                 get_budgets, get_categories, get_expenses,
+                                 get_monthly_by_category, get_status_counts,
+                                 update_budget)
 from frontend.ui import money, month_name, nice_date
 
 
@@ -62,6 +64,35 @@ def render():
             f'<span class="num">{money(paid)}</span><span class="num">{money(planned)}</span></div>'
         )
     st.html(f'<div class="sheet">{body}</div>')
+
+    # --- Budgets for selected month ---
+    budgets, berr = get_budgets()
+    spending, serr = get_budget_spending(month) if month else ({}, None)
+    if not berr and not serr and budgets:
+        st.subheader("Budgets vs spending")
+        body = '<div class="row head"><span>Category</span><span></span><span class="num">Limit</span><span class="num">Spent</span><span class="num">Left</span></div>'
+        for b in budgets:
+            cat_name = names.get(b["category_id"], "?")
+            limit_amt = float(b["limit_amount"])
+            spent = float(spending.get(str(b["category_id"]), 0))
+            left = limit_amt - spent
+            pct = min(spent / limit_amt * 100, 100) if limit_amt > 0 else 0
+            bar_color = "#E0A23C" if pct < 80 else "#C0392B"
+            body += (
+                f'<div class="row"><span>{escape(cat_name)}</span><span class="bar">'
+                f'<span class="paid" style="width:{pct}%; background:{bar_color}"></span></span>'
+                f'<span class="num">{money(limit_amt)}</span><span class="num">{money(spent)}</span>'
+                f'<span class="num">{money(left)}</span></div>'
+            )
+        st.html(f'<div class="sheet">{body}</div>')
+        st.caption("Set a budget below.")
+
+    col_b, col_add = st.columns([4, 1])
+    col_b.text_input("Category name", key="new_budget_cat", placeholder="For example: Food")
+    if col_add.button("Set budget", use_container_width=True, key="add_budget_btn"):
+        set_budget_dialog(cats)
+
+    st.divider()
 
     st.subheader("All records by status")
     a, b, c = st.columns(3)

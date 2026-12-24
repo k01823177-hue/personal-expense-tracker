@@ -151,3 +151,65 @@ def get_monthly_by_category() -> Tuple[Optional[Dict], Optional[str]]:
         return None, f"Failed to load monthly totals: {r.status_code}"
     except requests.exceptions.RequestException as e:
         return None, str(e)
+
+
+# --- Budgets ---
+
+
+def get_budgets() -> Tuple[Optional[List[Dict]], Optional[str]]:
+    try:
+        r = requests.get(f"{BASE_URL}/budgets", timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to load budgets: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def create_budget(category_id: int, month: str, limit_amount: float) -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.post(f"{BASE_URL}/budgets", json={
+            "category_id": category_id,
+            "month": month,
+            "limit_amount": limit_amount,
+        }, timeout=10)
+        if r.status_code == 201:
+            return r.json(), None
+        if r.status_code == 422:
+            body = r.json()
+            return None, body.get("error", {}).get("message", "Invalid budget")
+        return None, f"Failed to create budget: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def update_budget(budget_id: int, limit_amount: float) -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.put(f"{BASE_URL}/budgets/{budget_id}", json={
+            "limit_amount": limit_amount,
+        }, timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to update budget: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def delete_budget(budget_id: int) -> Tuple[None, Optional[str]]:
+    try:
+        r = requests.delete(f"{BASE_URL}/budgets/{budget_id}", timeout=10)
+        if r.status_code == 204:
+            return None, None
+        return None, f"Failed to delete budget: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def get_budget_spending(month: str) -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.get(f"{BASE_URL}/budgets/{month}/spending", timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to load budget spending: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)

@@ -5,7 +5,7 @@ from datetime import date
 
 from backend.database import get_connection
 from backend.errors import validation_error, not_found_error
-from backend.schemas import CategoryCreate, CategoryOut, ExpenseCreate, ExpenseOut, ExpenseUpdate
+from backend.schemas import BudgetCreate, BudgetOut, CategoryCreate, CategoryOut, ExpenseCreate, ExpenseOut, ExpenseUpdate
 
 
 # --- Categories ---
@@ -219,5 +219,84 @@ def summary_monthly_by_category() -> dict:
             total = r["total"]
             result.setdefault(month, {}).setdefault(category, {})[status] = total
         return result
+    finally:
+        conn.close()
+
+
+# --- Budgets ---
+
+
+def list_budgets() -> List[BudgetOut]:
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT id, category_id, month, limit_amount FROM budgets ORDER BY month, category_id"
+        ).fetchall()
+        return [BudgetOut(id=r["id"], category_id=r["category_id"], month=r["month"], limit_amount=r["limit_amount"]) for r in rows]
+    finally:
+        conn.close()
+
+
+def create_budget(budget_in: BudgetCreate) -> BudgetOut:
+    conn = get_connection()
+    try:
+        # Verify category exists
+        cat = conn.execute("SELECT id FROM categories WHERE id = ?", (budget_in.category_id,)).fetchone()
+        if cat is None:
+            raise not_found_error("Category")
+        try:
+            cur = conn.execute(
+                "INSERT INTO budgets (category_id, month, limit_amount) VALUES (?, ?, ?)",
+                (budget_in.category_id, budget_in.month, float(budget_in.limit_amount)),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise validation_error("Budget already exists for this category and month", fields=["category_id", "month"])
+        bud_id = cur.lastrowid
+        row = conn.execute("SELECT id, category_id, month, limit_amount FROM budgets WHERE id = ?", (bud_id,)).fetchone()
+        return BudgetOut(id=row["id"], category_id=row["category_id"], month=row["month"], limit_amount=row["limit_amount"])
+    finally:
+        conn.close()
+
+
+def update_budget(budget_id: int, limit_amount: float) -> BudgetOut:
+    conn = get_connection()
+    try:
+        existing = conn.execute("SELECT id FROM budgets WHERE id = ?", (budget_id,)).fetchone()
+        if existing is None:
+            raise not_found_error("Budget")
+        conn.execute("UPDATE budgets SET limit_amount = ? WHERE id = ?", (float(limit_amount), budget_id))
+        conn.commit()
+        row = conn.execute("SELECT id, category_id, month, limit_amount FROM budgets WHERE id = ?", (budget_id,)).fetchone()
+        return BudgetOut(id=row["id"], category_id=row["category_id"], month=row["month"], limit_amount=row["limit_amount"])
+    finally:
+        conn.close()
+
+
+def delete_budget(budget_id: int) -> bool:
+    conn = get_connection()
+    try:
+        cur = conn.execute("DELETE FROM budgets WHERE id = ?", (budget_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def get_budget_spending(month: str) -> dict:
+    """Return {category_id: spent_amount} for a given month (YYYY-MM)."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT category_id, SUM(amount) AS total
+            FROM expenses
+            WHERE substr(expense_date, 1, 7) = ?
+            GROUP BY category_id
+            """,
+            (month,),
+        ).fetchall()
+        return {r["category_id"]: r["total"] for r in rows}
     finally:
         conn.close()
