@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import List, Optional
 
 from fastapi import FastAPI, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.database import init_db
@@ -41,6 +42,22 @@ async def value_error_handler(request, exc: ValueError):
     return JSONResponse(
         status_code=422,
         content={"error": {"code": "validation_error", "message": str(exc), "fields": []}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc: RequestValidationError):
+    errors = exc.errors()
+    fields = []
+    messages = []
+    for e in errors:
+        loc = ".".join(str(x) for x in e.get("loc", []))
+        fields.append(loc)
+        messages.append(e.get("msg", ""))
+    message = "; ".join(messages) if messages else "Invalid input"
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "validation_error", "message": message, "fields": fields}},
     )
 
 
