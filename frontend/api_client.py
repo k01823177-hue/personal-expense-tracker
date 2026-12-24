@@ -273,3 +273,36 @@ def generate_recurring() -> Tuple[Optional[Dict], Optional[str]]:
         return None, f"Failed to generate recurring: {r.status_code}"
     except requests.exceptions.RequestException as e:
         return None, str(e)
+
+
+# --- Settings ---
+
+
+def get_settings() -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.get(f"{BASE_URL}/settings", timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to load settings: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def get_setting(key: str) -> Tuple[Optional[str], Optional[str]]:
+    try:
+        r = requests.get(f"{BASE_URL}/settings/{key}", timeout=10)
+        if r.status_code == 200:
+            return r.json()["value"], None
+        return None, None
+    except requests.exceptions.RequestException:
+        return None, None
+
+
+def set_setting(key: str, value: str) -> Tuple[None, Optional[str]]:
+    try:
+        r = requests.post(f"{BASE_URL}/settings/{key}", params={"value": value}, timeout=10)
+        if r.status_code == 200:
+            return None, None
+        return None, f"Failed to set setting: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)

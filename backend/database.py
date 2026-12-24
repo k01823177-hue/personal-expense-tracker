@@ -61,6 +61,11 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
                 uploaded_at TEXT NOT NULL,
                 FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS user_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
             """
         )
         existing = conn.execute("SELECT COUNT(*) AS c FROM categories").fetchone()["c"]

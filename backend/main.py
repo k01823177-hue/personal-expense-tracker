@@ -262,3 +262,39 @@ def mark_recurring(expense_id: int, recurrence_type: str = "monthly"):
 def generate_recurring():
     created = crud.generate_recurring_expenses()
     return {"created": created, "count": len(created)}
+
+
+# --- Settings ---
+
+
+@app.get("/settings", tags=["settings"])
+def get_settings():
+    return crud.get_all_settings()
+
+
+@app.get("/settings/{key}", tags=["settings"])
+def get_setting(key: str):
+    value = crud.get_setting(key)
+    if value is None:
+        raise not_found_error("Setting")
+    return {"key": key, "value": value}
+
+
+@app.post("/settings/{key}", tags=["settings"])
+def set_setting(key: str, value: str):
+    crud.set_setting(key, value)
+    return {"key": key, "value": value}
+
+
+@app.delete("/settings/{key}", tags=["settings"])
+def delete_setting(key: str):
+    value = crud.get_setting(key)
+    if value is None:
+        raise not_found_error("Setting")
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM user_settings WHERE key = ?", (key,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"key": key, "deleted": True}

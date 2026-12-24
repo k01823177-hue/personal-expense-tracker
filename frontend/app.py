@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from frontend.api_client import health_check
 from frontend.ui import CSS
-from frontend.views import add_expense, calculator, charts, dashboard, records
+from frontend.views import add_expense, calculator, charts, dashboard, records, settings
 
 
 def main():
@@ -25,6 +25,7 @@ def main():
             st.Page(records.render, title="Expenses", url_path="expenses"),
             add_page,
             st.Page(calculator.render, title="Calculator", url_path="calculator"),
+            st.Page(settings.render, title="Settings", url_path="settings"),
         ],
         position="top",
     )

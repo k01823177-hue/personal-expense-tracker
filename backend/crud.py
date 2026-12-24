@@ -416,3 +416,37 @@ def generate_recurring_expenses() -> list:
         return created
     finally:
         conn.close()
+
+
+# --- User Settings ---
+
+
+def get_setting(key: str, default: str = None) -> str:
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT value FROM user_settings WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else default
+    finally:
+        conn.close()
+
+
+def set_setting(key: str, value: str) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO user_settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_all_settings() -> dict:
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT key, value FROM user_settings").fetchall()
+        return {r["key"]: r["value"] for r in rows}
+    finally:
+        conn.close()

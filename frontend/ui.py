@@ -2,6 +2,8 @@
 
 from datetime import date
 
+from frontend.api_client import get_setting
+
 CSS = """
 <style>
 /* Soft colour behind the page gives the glass something to blur */
@@ -73,18 +75,21 @@ div[role="dialog"], [data-testid="stMetric"] {
 
 
 def money(value) -> str:
-    """Indian rupee format, for example 123456.5 becomes ₹1,23,456.50."""
+    """Format amount with currency symbol from settings."""
+    symbol = get_setting("currency", "₹")[0] or "₹"
     whole, paise = f"{float(value):.2f}".split(".")
     head, tail = whole[:-3], whole[-3:]
     groups = []
     while head:
         groups.insert(0, head[-2:])
         head = head[:-2]
-    return "₹" + ",".join(groups + [tail]) + "." + paise
+    return symbol + ",".join(groups + [tail]) + "." + paise
 
 
 def nice_date(iso: str) -> str:
-    return date.fromisoformat(iso).strftime("%d %b %Y")
+    fmt = get_setting("date_format", "DD/MM/YYYY")[0] or "DD/MM/YYYY"
+    py_fmt = fmt.replace("YYYY", "%Y").replace("MM", "%m").replace("DD", "%d")
+    return date.fromisoformat(iso).strftime(py_fmt)
 
 
 def month_name(key: str) -> str:
