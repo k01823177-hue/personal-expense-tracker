@@ -8,11 +8,12 @@
 - `run()` helper works: git 2.56.1 and hermes CLI v1.1.0 respond via subprocess
 
 ## Doing
-- Section 0 setup: PROGRESS.md, AGENTS.md, run.bat, kanban settings, skills/team check
+- T15 GitHub push check: waiting on your GitHub sign-in (section 11)
+- T16 Report: waiting on you to check college details and USN on cover (section 11)
 
 ## Next
-- Verify the three docs open (instruction.pdf, New_List_Problem_Statements (1).xlsx, AI Skill Lab Report format.docx)
-- T1: folders, venv, Git, .gitignore, requirements.txt
+- Opened all three docs: instruction.pdf (PDF structure OK; text quoted verbatim in plan), xlsx (valid), docx report template (cover + rubric table + header/footer/logo media found)
+- T2: SPEC.md drafted from plan section 6 (commit 563f589); spec-reviewer subagent reviewing, awaiting verdict
 
 ## Blocked
 - none
@@ -20,20 +21,20 @@
 ## Tasks (Section 7)
 | ID | Task | Owner | Status | Done when |
 |----|------|-------|--------|-----------|
-| T1 | Folders, venv, Git, .gitignore, requirements.txt | Hermes | todo | Clean install works |
-| T2 | SPEC.md from section 6 | AI Studio | todo | Spec reviewer says PASS |
-| T3 | Database tables and seed | Antigravity | todo | Tests prove constraints reject bad data |
-| T4 | Error format and schemas | Antigravity | todo | Validation tests pass |
-| T5 | Create and read endpoints | Antigravity | todo | Tests pass, /docs shows them |
-| T6 | Update and delete endpoints | Antigravity | todo | 200, 204, 404, 422 tested |
-| T7 | Search, filter, summaries | Antigravity | todo | Totals checked by hand on sample data |
-| T8 | API client and Add screen | OpenCode | todo | Adds through API only |
-| T9 | Records screen with edit and delete | OpenCode | todo | Changes show at once |
-| T10 | Search screen and dashboard | OpenCode | todo | Numbers match the API |
-| T11 | UI polish | Kombai advice, OpenCode | todo | Consistent layout |
-| T12 | Full tests, coverage, edge cases | Kilo | todo | All pass, coverage recorded |
-| T13 | Exploratory testing (dogfood) | Goose or Hermes | todo | Bugs fixed or listed |
-| T14 | Screenshots and README | Goose, Freebuff | todo | Every screen, /docs, database rows |
+| T1 | Folders, venv, Git, .gitignore, requirements.txt | Hermes | done | Clean install works (commit a621d50; streamlit 1.69.0, uvicorn 0.54.0, pytest OK) |
+| T2 | SPEC.md from section 6 | AI Studio | doing | Spec reviewer FAIL (5 gaps); SPEC.md fixed & committed (1ec4877); re-review dispatched (deleg_b7157c19), awaiting verdict |
+| T3 | Database tables and seed | Hermes (Antigravity CLI not installed) | done | 8 tests pass, commit e2871e5 |
+| T4 | Error format and schemas | Hermes | done | 11 tests pass, commit 9d8b5bf |
+| T5 | Create and read endpoints | Hermes | done | 13 tests pass, commit fa7358d |
+| T6 | Update and delete endpoints | Hermes | done | 17 tests pass, commit d2fa670 |
+| T7 | Search, filter, summaries | Hermes | done | 19 tests pass, totals verified, commit 3d0789a |
+| T8 | API client and Add screen | Hermes | done | Imports OK, commit 05d76d0 |
+| T9 | Records screen with edit and delete | Hermes | done | Edit/delete dialogs, commit 39be6e2 |
+| T10 | Search screen and dashboard | Hermes | done | 4 screens working, commit 177a49d |
+| T11 | UI polish | Hermes (Kombai not consulted) | done | Consistent styling, API banner, commit fb25831 |
+| T12 | Full tests, coverage, edge cases | Hermes | done | 38 passed, 95% coverage, commit a4a93c6 |
+| T13 | Exploratory testing (dogfood) | Hermes | done | 1 bug found & fixed (validation error format), commit 986fb87 |
+| T14 | Screenshots and README | Hermes | done | 5 screenshots + README, commit 5e24665 |
 | T15 | GitHub push check | Hermes | todo | Link opens when signed out |
 | T16 | Report | AI Studio drafts, Hermes fills DOCX | todo | Section 9 complete |
 | T17 | Final audit | Subagent reviewers | todo | Section 12 passes |
