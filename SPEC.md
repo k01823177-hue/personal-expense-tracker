@@ -19,7 +19,7 @@ Source: HERMES_PLAN.md section 6. Requirement documents: instruction.pdf, proble
 ## Folder layout
 ```
 backend/     main.py, database.py, schemas.py, crud.py, errors.py, routes/
-frontend/    app.py, api_client.py, pages/
+frontend/    app.py, api_client.py, views/
 tests/       conftest.py, test_expenses.py, test_validation.py, test_summary.py
 docs/        screenshots/ report/
 README.md, PROMPT_LOG.md, PROGRESS.md, SPEC.md, requirements.txt, .gitignore

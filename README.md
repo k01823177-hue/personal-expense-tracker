@@ -37,7 +37,7 @@ expense-tracker/
 ├── frontend/
 │   ├── __init__.py
 │   ├── app.py           # Streamlit app + navigation
-│   └── pages/
+│   └── views/
 │       ├── __init__.py
 │       ├── add_expense.py
 │       ├── records.py

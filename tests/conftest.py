@@ -5,8 +5,11 @@ import pytest
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
+os.environ["EXPENSES_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 from backend.database import get_connection, init_db
+
+init_db()
 
 
 @pytest.fixture

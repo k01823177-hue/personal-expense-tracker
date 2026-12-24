@@ -4,10 +4,11 @@ SQLite database (expenses.db) with PRAGMA foreign_keys=ON on every connection.
 Tables: categories (seed: Food, Travel, Bills, Shopping, Other), expenses.
 """
 
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "expenses.db"
+DB_PATH = Path(os.environ.get("EXPENSES_DB") or Path(__file__).resolve().parent.parent / "expenses.db")
 
 
 def get_connection(db_path: str | Path = DB_PATH) -> sqlite3.Connection:

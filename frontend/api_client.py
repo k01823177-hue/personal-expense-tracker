@@ -6,7 +6,7 @@ All backend communication goes through these functions. No direct database acces
 from typing import Any, Dict, List, Optional, Tuple
 import requests
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://127.0.0.1:8000"
 
 
 def _api_error(message: str) -> Tuple[None, str]:

@@ -41,16 +41,16 @@ def render():
         st.info("No data available.")
         return
 
-    # Build a table: rows = months, columns = categories, values = totals (Paid + Planned)
+    # Build a table: one row per month and category, with Paid and Planned separate
     import pandas as pd
 
     rows = []
     for month, cats in monthly.items():
-        row = {"Month": month}
         for cat, statuses in cats.items():
-            total_cat = sum(statuses.values())
-            row[cat] = total_cat
-        rows.append(row)
+            paid = statuses.get("Paid", 0)
+            planned = statuses.get("Planned", 0)
+            rows.append({"Month": month, "Category": cat, "Paid": paid,
+                         "Planned": planned, "Total": paid + planned})
 
     df = pd.DataFrame(rows)
     st.dataframe(df, use_container_width=True, hide_index=True)
