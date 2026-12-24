@@ -1,0 +1,43 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#1B7F68"
+backgroundColor = "#090E14"
+secondaryBackgroundColor = "#141D27"
+textColor = "#EAF0F2"
+borderColor = "#2B3744"
+showWidgetBorder = true
+baseRadius = "12px"
+font = "Plex, 'Segoe UI', sans-serif"
+
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/plex-latin-400.woff2"
+weight = 400
+unicodeRange = "U+0000-00FF, U+2000-206F"
+
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/plex-latin-600.woff2"
+weight = 600
+unicodeRange = "U+0000-00FF, U+2000-206F"
+
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/plex-latin-ext-400.woff2"
+weight = 400
+unicodeRange = "U+0100-02FF, U+20A0-20C0"
+
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/plex-latin-ext-600.woff2"
+weight = 600
+unicodeRange = "U+0100-02FF, U+20A0-20C0"

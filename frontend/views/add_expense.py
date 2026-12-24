@@ -1,48 +1,50 @@
-"""Add Expense screen."""
+"""Add expense form."""
 
 import streamlit as st
-from frontend.api_client import get_categories, create_expense
+
+from frontend.api_client import create_expense, get_categories
+from frontend.ui import money
 
 
 def render():
-    st.subheader("Add a new expense")
+    st.title("Add expense")
+    if "added" in st.session_state:
+        st.success(st.session_state.pop("added"))
 
     cats, err = get_categories()
     if err:
         st.error(err)
         return
+    ids = {c["name"]: c["id"] for c in cats}
 
-    if not cats:
-        st.warning("No categories available. Add one via the API first.")
+    # A new form number empties the fields after a successful save
+    n = st.session_state.get("form_number", 0)
+    if "prefill_amount" in st.session_state:
+        st.session_state[f"new_amount_{n}"] = st.session_state.pop("prefill_amount")
+    with st.form(f"add_{n}"):
+        title = st.text_input("Title", placeholder="For example: Bus pass", key=f"new_title_{n}")
+        left, right = st.columns(2)
+        category = left.selectbox("Category", list(ids), key=f"new_cat_{n}")
+        amount = right.number_input("Amount (₹)", value=None, min_value=0.0, step=1.0,
+                                    format="%.2f", placeholder="0.00", key=f"new_amount_{n}")
+        day = left.date_input("Date", format="DD/MM/YYYY", key=f"new_date_{n}")
+        status = right.radio("Status", ["Planned", "Paid"], horizontal=True, key=f"new_status_{n}")
+        sent = st.form_submit_button("Add expense", type="primary", use_container_width=True)
+
+    if not sent:
         return
-
-    cat_options = {c["name"]: c["id"] for c in cats}
-
-    col1, col2 = st.columns(2)
-    with col1:
-        title = st.text_input("Title *", placeholder="e.g. Coffee")
-        category_name = st.selectbox("Category *", options=list(cat_options.keys()))
-    with col2:
-        amount = st.number_input("Amount *", min_value=0.01, step=0.01, format="%.2f")
-        expense_date = st.date_input("Date *")
-    status = st.selectbox("Status *", options=["Planned", "Paid"], index=0)
-
-    if st.button("Add Expense", type="primary", use_container_width=True):
-        if not title or not title.strip():
-            st.error("Title is required.")
-            return
-        if amount <= 0:
-            st.error("Amount must be positive.")
-            return
-        data, err = create_expense(
-            title=title.strip(),
-            category_id=cat_options[category_name],
-            amount=float(amount),
-            expense_date=expense_date.isoformat(),
-            status=status,
-        )
+    if not title.strip():
+        st.error("Enter a title.")
+    elif amount is None or amount <= 0:
+        st.error("Enter an amount greater than 0.")
+    elif day is None:
+        st.error("Choose a date.")
+    else:
+        data, err = create_expense(title.strip(), ids[category], round(float(amount), 2),
+                                   day.isoformat(), status)
         if err:
             st.error(err)
         else:
-            st.success(f"Expense '{data['title']}' added successfully.")
+            st.session_state["added"] = f"Added {data['title']}, {money(data['amount'])}"
+            st.session_state["form_number"] = n + 1
             st.rerun()
