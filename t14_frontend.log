@@ -1,0 +1,513 @@
+2026-12-24 11:15:07.097 Uvicorn server started on :::8501
+
+  You can now view your Streamlit app in your browser.
+
+  Local URL: http://localhost:8501
+  Network URL: http://192.168.1.34:8501
+
+  Updated the global Streamlit agent skills (~\.agents\skills, ~\.claude\skills).
+
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
+────────────────────────── Traceback (most recent call last) ───────────────────────────
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\exec_code.py:136 in exec_func_with_error_handling                               
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:1009 in code_to_exec                                           
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\scriptr  
+  unner\script_runner.py:212 in _mpa_v1                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\navigation\page  
+  .py:586 in run                                                                        
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:58 in <module>                     
+                                                                                        
+    55                                                                                  
+    56                                                                                  
+    57 if __name__ == "__main__":                                                       
+  > 58 │   main()                                                                       
+    59                                                                                  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:50 in main                         
+                                                                                        
+    47 │   selection = render_sidebar()                                                 
+    48 │                                                                                
+    49 │   st.title(selection)                                                          
+  > 50 │   render_api_banner()                                                          
+    51 │   st.divider()                                                                 
+    52 │                                                                                
+    53 │   page_func = PAGES[selection]                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\frontend\app.py:30 in render_api_banner            
+                                                                                        
+    27 def render_api_banner():                                                         
+    28 │   ok, err = health_check()                                                     
+    29 │   if ok:                                                                       
+  > 30 │   │   st.success("API is running", icon=":white_check_mark:")                  
+    31 │   else:                                                                        
+    32 │   │   st.error(f"API is not running: {err}", icon=":warning:")                 
+    33 │   │   st.info("Start the backend: run.bat or `python -m uvicorn backend.main:  
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\runtime\metrics  
+  _util.py:884 in wrapped_func                                                          
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:513 in success                                                                     
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\elements\alert.  
+  py:66 in _process_alert_body_and_icon                                                 
+                                                                                        
+  C:\Users\k0182\dev\expense-tracker\.venv\Lib\site-packages\streamlit\string_util.py:  
+  129 in validate_icon_or_emoji                                                         
+────────────────────────────────────────────────────────────────────────────────────────
+StreamlitAPIException: The value ":white_check_mark:" is not a valid icon. Emoji 
+shortcodes are not supported. Please use a single emoji or a Material icon shortcode 
+like `:material​/thumb_up:`.
