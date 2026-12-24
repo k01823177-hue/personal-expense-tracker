@@ -8,7 +8,7 @@
 - `run()` helper works: git 2.56.1 and hermes CLI v1.1.0 respond via subprocess
 
 ## Doing
-- T15 GitHub push check: waiting on your GitHub sign-in (section 11)
+- T15 GitHub push check: remote added, push waiting on your GitHub sign-in/PAT (section 11 — no credential helper configured)
 - T16 Report: waiting on you to check college details and USN on cover (section 11)
 
 ## Next
