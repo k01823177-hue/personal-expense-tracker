@@ -9,6 +9,8 @@ import sqlite3
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("EXPENSES_DB") or Path(__file__).resolve().parent.parent / "expenses.db")
+RECEIPTS_DIR = Path(os.environ.get("RECEIPTS_DIR") or Path(__file__).resolve().parent.parent / "receipts")
+RECEIPTS_DIR.mkdir(exist_ok=True)
 
 
 def get_connection(db_path: str | Path = DB_PATH) -> sqlite3.Connection:
@@ -37,6 +39,8 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
                 amount REAL NOT NULL CHECK(amount > 0),
                 expense_date TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'Planned' CHECK(status IN ('Planned', 'Paid')),
+                recurring INTEGER NOT NULL DEFAULT 0 CHECK(recurring IN (0, 1)),
+                recurrence_type TEXT DEFAULT NULL CHECK(recurrence_type IN ('monthly', NULL)),
                 FOREIGN KEY (category_id) REFERENCES categories(id)
             );
 
@@ -47,6 +51,15 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
                 limit_amount REAL NOT NULL CHECK(limit_amount > 0),
                 UNIQUE(category_id, month),
                 FOREIGN KEY (category_id) REFERENCES categories(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS receipts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                expense_id INTEGER NOT NULL,
+                filename TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                uploaded_at TEXT NOT NULL,
+                FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE
             );
             """
         )

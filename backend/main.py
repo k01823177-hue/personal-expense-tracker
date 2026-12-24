@@ -5,10 +5,11 @@ from datetime import date
 from decimal import Decimal
 from typing import List, Optional
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, UploadFile, File
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 
+from pathlib import Path
 from backend.database import init_db
 from backend.errors import AppError, validation_error, not_found_error
 import sqlite3
@@ -186,3 +187,78 @@ def delete_budget(budget_id: int):
 @app.get("/budgets/{month}/spending", tags=["budgets"])
 def budget_spending(month: str):
     return crud.get_budget_spending(month)
+
+
+# --- Receipts ---
+
+
+@app.post("/expenses/{expense_id}/receipt", tags=["receipts"])
+def upload_receipt(expense_id: int, file: UploadFile = File(...)):
+    contents = file.file.read()
+    result = crud.upload_receipt(expense_id, file.filename or "receipt", contents)
+    return result
+
+
+@app.get("/expenses/{expense_id}/receipts", tags=["receipts"])
+def list_receipts(expense_id: int):
+    return crud.list_receipts(expense_id)
+
+
+@app.delete("/receipts/{receipt_id}", status_code=204, tags=["receipts"])
+def delete_receipt(receipt_id: int):
+    ok = crud.delete_receipt(receipt_id)
+    if not ok:
+        raise not_found_error("Receipt")
+    return None
+
+
+@app.get("/receipts/{receipt_id}/file", tags=["receipts"])
+def get_receipt_file(receipt_id: int):
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ?", (receipt_id,)).fetchone()
+        if row is None:
+            raise not_found_error("Receipt")
+        return FileResponse(row["file_path"], filename=row["filename"])
+    finally:
+        conn.close()
+
+
+@app.get("/expenses/{expense_id}/receipts/{receipt_id}/file", tags=["receipts"])
+def get_receipt_file_by_expense(expense_id: int, receipt_id: int):
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ? AND expense_id = ?", (receipt_id, expense_id)).fetchone()
+        if row is None:
+            raise not_found_error("Receipt")
+        return FileResponse(row["file_path"], filename=row["filename"])
+    finally:
+        conn.close()
+
+
+# --- Recurring expenses ---
+
+
+@app.post("/expenses/{expense_id}/recurring", tags=["recurring"])
+def mark_recurring(expense_id: int, recurrence_type: str = "monthly"):
+    if recurrence_type not in ("monthly",):
+        raise validation_error("Invalid recurrence type", fields=["recurrence_type"])
+    conn = get_connection()
+    try:
+        existing = conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+        if existing is None:
+            raise not_found_error("Expense")
+        conn.execute(
+            "UPDATE expenses SET recurring = 1, recurrence_type = ? WHERE id = ?",
+            (recurrence_type, expense_id),
+        )
+        conn.commit()
+        return {"id": expense_id, "recurring": True, "recurrence_type": recurrence_type}
+    finally:
+        conn.close()
+
+
+@app.post("/expenses/recurring/generate", tags=["recurring"])
+def generate_recurring():
+    created = crud.generate_recurring_expenses()
+    return {"created": created, "count": len(created)}

@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from frontend.api_client import create_expense, get_categories
+from frontend.api_client import create_expense, get_categories, upload_receipt, mark_recurring, generate_recurring
 from frontend.ui import money
 
 
@@ -29,6 +29,8 @@ def render():
                                     format="%.2f", placeholder="0.00", key=f"new_amount_{n}")
         day = left.date_input("Date", format="DD/MM/YYYY", key=f"new_date_{n}")
         status = right.radio("Status", ["Planned", "Paid"], horizontal=True, key=f"new_status_{n}")
+        recurring = st.checkbox("Recurring expense", key=f"new_recurring_{n}", help="Mark this as a recurring expense (e.g., monthly rent)")
+        recurrence_type = st.selectbox("Recurrence", ["monthly"], key=f"new_recurrence_{n}", disabled=not recurring) if recurring else "monthly"
         sent = st.form_submit_button("Add expense", type="primary", use_container_width=True)
 
     if not sent:
@@ -40,11 +42,28 @@ def render():
     elif day is None:
         st.error("Choose a date.")
     else:
+        st.session_state["pending_receipt_title"] = title.strip()
         data, err = create_expense(title.strip(), ids[category], round(float(amount), 2),
-                                   day.isoformat(), status)
+                                   day.isoformat(), status,
+                                   recurring=recurring,
+                                   recurrence_type=recurrence_type if recurring else None)
         if err:
             st.error(err)
         else:
             st.session_state["added"] = f"Added {data['title']}, {money(data['amount'])}"
             st.session_state["form_number"] = n + 1
+            st.session_state["pending_receipt_expense_id"] = data["id"]
             st.rerun()
+
+
+# --- Generate recurring expenses ---
+st.divider()
+st.subheader("Generate recurring expenses")
+st.caption("Create next month's instances for recurring expenses (e.g., rent, subscriptions).")
+if st.button("Generate recurring expenses", use_container_width=True, key="gen_recurring_btn"):
+    _, err = generate_recurring()
+    if err:
+        st.error(err)
+    else:
+        st.success("Recurring expenses generated for next month.")
+        st.rerun()

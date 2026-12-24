@@ -33,6 +33,8 @@ class ExpenseBase(BaseModel):
     amount: Decimal = Field(gt=0, decimal_places=2)
     expense_date: date
     status: str = Field(default="Planned")
+    recurring: bool = Field(default=False)
+    recurrence_type: Optional[str] = Field(default=None)
 
     @field_validator("title")
     @classmethod

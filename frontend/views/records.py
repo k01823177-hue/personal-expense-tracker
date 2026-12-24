@@ -222,5 +222,51 @@ def render():
     label.markdown(f"Selected: **{exp['title']}**")
     if edit.button("Edit", use_container_width=True):
         edit_dialog(exp, cats)
-    if delete.button("Delete", use_container_width=True):
-        delete_dialog(exp)
+    
+    # Two-step delete: first click arms, second click confirms
+    pending_delete_id = st.session_state.get("pending_delete_id")
+    if pending_delete_id == exp["id"]:
+        if delete.button("Delete again to confirm", use_container_width=True, type="primary"):
+            _, err = delete_expense(exp["id"])
+            if err:
+                st.error(err)
+            else:
+                st.session_state["pending_delete_id"] = None
+                finish("Expense deleted")
+        if delete.button("Cancel", use_container_width=True):
+            st.session_state["pending_delete_id"] = None
+            st.rerun()
+        st.caption("⚠️ Click Delete again within a few seconds to confirm, or click Cancel.")
+    else:
+        if delete.button("Delete", use_container_width=True):
+            st.session_state["pending_delete_id"] = exp["id"]
+            st.rerun()
+
+    # --- Receipts for selected expense ---
+    st.divider()
+    st.subheader("Receipts")
+    receipts, rerr = list_receipts(exp["id"])
+    if rerr:
+        st.error(rerr)
+    elif receipts:
+        for r in receipts:
+            col_r, col_d = st.columns([6, 1])
+            col_r.caption(f"📄 {r['filename']}  ({r['uploaded_at']})")
+            if col_d.button("Delete", key=f"del_receipt_{r['id']}", use_container_width=True):
+                _, err = delete_receipt(r["id"])
+                if err:
+                    st.error(err)
+                else:
+                    st.rerun()
+    else:
+        st.caption("No receipts attached yet.")
+
+    uploaded = st.file_uploader("Attach receipt", type=["png", "jpg", "jpeg", "pdf"], key=f"receipt_upload_{exp['id']}")
+    if uploaded is not None:
+        file_bytes = uploaded.read()
+        _, err = upload_receipt(exp["id"], file_bytes, uploaded.name)
+        if err:
+            st.error(err)
+        else:
+            st.success("Receipt attached.")
+            st.rerun()

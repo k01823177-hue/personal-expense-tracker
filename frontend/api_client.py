@@ -213,3 +213,63 @@ def get_budget_spending(month: str) -> Tuple[Optional[Dict], Optional[str]]:
         return None, f"Failed to load budget spending: {r.status_code}"
     except requests.exceptions.RequestException as e:
         return None, str(e)
+
+
+# --- Receipts ---
+
+
+def upload_receipt(expense_id: int, file_bytes: bytes, filename: str) -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        files = {"file": (filename, file_bytes)}
+        r = requests.post(f"{BASE_URL}/expenses/{expense_id}/receipt", files=files, timeout=30)
+        if r.status_code == 201:
+            return r.json(), None
+        if r.status_code == 422:
+            body = r.json()
+            return None, body.get("error", {}).get("message", "Invalid receipt")
+        return None, f"Failed to upload receipt: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def list_receipts(expense_id: int) -> Tuple[Optional[List[Dict]], Optional[str]]:
+    try:
+        r = requests.get(f"{BASE_URL}/expenses/{expense_id}/receipts", timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to load receipts: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def delete_receipt(receipt_id: int) -> Tuple[None, Optional[str]]:
+    try:
+        r = requests.delete(f"{BASE_URL}/receipts/{receipt_id}", timeout=10)
+        if r.status_code == 204:
+            return None, None
+        return None, f"Failed to delete receipt: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+# --- Recurring expenses ---
+
+
+def mark_recurring(expense_id: int, recurrence_type: str = "monthly") -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.post(f"{BASE_URL}/expenses/{expense_id}/recurring", params={"recurrence_type": recurrence_type}, timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to mark recurring: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)
+
+
+def generate_recurring() -> Tuple[Optional[Dict], Optional[str]]:
+    try:
+        r = requests.post(f"{BASE_URL}/expenses/recurring/generate", timeout=10)
+        if r.status_code == 200:
+            return r.json(), None
+        return None, f"Failed to generate recurring: {r.status_code}"
+    except requests.exceptions.RequestException as e:
+        return None, str(e)

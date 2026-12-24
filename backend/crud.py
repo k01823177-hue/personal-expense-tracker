@@ -3,7 +3,7 @@
 from typing import List, Optional
 from datetime import date
 
-from backend.database import get_connection
+from backend.database import get_connection, RECEIPTS_DIR
 from backend.errors import validation_error, not_found_error
 from backend.schemas import BudgetCreate, BudgetOut, CategoryCreate, CategoryOut, ExpenseCreate, ExpenseOut, ExpenseUpdate
 
@@ -48,8 +48,8 @@ def create_expense(expense_in: ExpenseCreate) -> ExpenseOut:
             raise not_found_error("Category")
         cur = conn.execute(
             """
-            INSERT INTO expenses (title, category_id, amount, expense_date, status)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO expenses (title, category_id, amount, expense_date, status, recurring, recurrence_type)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 expense_in.title,
@@ -57,12 +57,14 @@ def create_expense(expense_in: ExpenseCreate) -> ExpenseOut:
                 float(expense_in.amount),
                 expense_in.expense_date.isoformat(),
                 expense_in.status,
+                1 if expense_in.recurring else 0,
+                expense_in.recurrence_type,
             ),
         )
         conn.commit()
         exp_id = cur.lastrowid
         row = conn.execute(
-            "SELECT id, title, category_id, amount, expense_date, status FROM expenses WHERE id = ?",
+            "SELECT id, title, category_id, amount, expense_date, status, recurring, recurrence_type FROM expenses WHERE id = ?",
             (exp_id,),
         ).fetchone()
         return ExpenseOut(
@@ -298,5 +300,119 @@ def get_budget_spending(month: str) -> dict:
             (month,),
         ).fetchall()
         return {r["category_id"]: r["total"] for r in rows}
+    finally:
+        conn.close()
+
+
+# --- Receipts ---
+
+
+def upload_receipt(expense_id: int, filename: str, file_bytes: bytes) -> dict:
+    conn = get_connection()
+    try:
+        # Verify expense exists
+        exp = conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+        if exp is None:
+            raise not_found_error("Expense")
+        # Save file to disk
+        safe_name = filename.replace("/", "_").replace(chr(92), "_")
+        file_path = RECEIPTS_DIR / f"expense_{expense_id}_{safe_name}"
+        file_path.write_bytes(file_bytes)
+        cur = conn.execute(
+            "INSERT INTO receipts (expense_id, filename, file_path, uploaded_at) VALUES (?, ?, ?, ?)",
+            (expense_id, filename, str(file_path), date.today().isoformat()),
+        )
+        conn.commit()
+        rec_id = cur.lastrowid
+        row = conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE id = ?", (rec_id,)).fetchone()
+        return {"id": row["id"], "expense_id": row["expense_id"], "filename": row["filename"], "file_path": row["file_path"], "uploaded_at": row["uploaded_at"]}
+    finally:
+        conn.close()
+
+
+def list_receipts(expense_id: int) -> list:
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE expense_id = ? ORDER BY uploaded_at DESC", (expense_id,)).fetchall()
+        return [{"id": r["id"], "expense_id": r["expense_id"], "filename": r["filename"], "file_path": r["file_path"], "uploaded_at": r["uploaded_at"]} for r in rows]
+    finally:
+        conn.close()
+
+
+def delete_receipt(receipt_id: int) -> bool:
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT file_path FROM receipts WHERE id = ?", (receipt_id,)).fetchone()
+        if row is None:
+            raise not_found_error("Receipt")
+        # Delete file from disk
+        try:
+            Path(row["file_path"]).unlink()
+        except FileNotFoundError:
+            pass
+        cur = conn.execute("DELETE FROM receipts WHERE id = ?", (receipt_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+# --- Recurring expenses ---
+
+
+def generate_recurring_expenses() -> list:
+    """Generate next instances for recurring expenses due this month.
+    Returns list of newly created expense IDs."""
+    from datetime import date, timedelta
+    import calendar
+
+    today = date.today()
+    current_month = today.strftime("%Y-%m")
+
+    conn = get_connection()
+    try:
+        # Find recurring expenses that don't already have an instance this month
+        rows = conn.execute(
+            """
+            SELECT e.* FROM expenses e
+            WHERE e.recurring = 1 AND e.recurrence_type = 'monthly'
+            AND NOT EXISTS (
+                SELECT 1 FROM expenses e2
+                WHERE e2.title = e.title
+                AND e2.category_id = e.category_id
+                AND e2.amount = e.amount
+                AND substr(e2.expense_date, 1, 7) = ?
+            )
+            """,
+            (current_month,),
+        ).fetchall()
+
+        created = []
+        for row in rows:
+            # Calculate next occurrence: same day next month
+            current_date = date.fromisoformat(row["expense_date"])
+            if current_date.month == 12:
+                next_date = date(current_date.year + 1, 1, current_date.day)
+            else:
+                next_date = date(current_date.year, current_date.month + 1, current_date.day)
+
+            # Handle month-end dates (e.g., Jan 31 -> Feb 28)
+            try:
+                next_date = date(next_date.year, next_date.month, current_date.day)
+            except ValueError:
+                last_day = calendar.monthrange(next_date.year, next_date.month)[1]
+                next_date = date(next_date.year, next_date.month, last_day)
+
+            cur = conn.execute(
+                """
+                INSERT INTO expenses (title, category_id, amount, expense_date, status, recurring, recurrence_type)
+                VALUES (?, ?, ?, ?, ?, 1, 'monthly')
+                """,
+                (row["title"], row["category_id"], float(row["amount"]), next_date.isoformat(), row["status"]),
+            )
+            conn.commit()
+            created.append(cur.lastrowid)
+
+        return created
     finally:
         conn.close()
