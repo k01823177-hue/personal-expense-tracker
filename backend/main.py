@@ -1,0 +1,112 @@
+"""FastAPI backend for Personal Expense Tracker."""
+
+from contextlib import asynccontextmanager
+from datetime import date
+from decimal import Decimal
+from typing import List, Optional
+
+from fastapi import FastAPI, Query
+from fastapi.responses import JSONResponse
+
+from backend.database import init_db
+from backend.errors import AppError, validation_error, not_found_error
+import sqlite3
+from backend.schemas import (
+    CategoryCreate, CategoryOut,
+    ExpenseCreate, ExpenseOut,
+)
+from backend import crud
+
+# Ensure tables exist on import (TestClient does not run lifespan)
+init_db()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Personal Expense Tracker", version="1.0.0", lifespan=lifespan)
+
+
+@app.exception_handler(AppError)
+async def app_error_handler(request, exc: AppError):
+    return JSONResponse(status_code=exc.status_code, content=exc.detail)
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request, exc: ValueError):
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "validation_error", "message": str(exc), "fields": []}},
+    )
+
+
+@app.exception_handler(sqlite3.IntegrityError)
+async def integrity_error_handler(request, exc: sqlite3.IntegrityError):
+    msg = str(exc)
+    if "FOREIGN KEY" in msg.upper():
+        return JSONResponse(
+            status_code=404,
+            content={"error": {"code": "not_found", "message": "Referenced record not found", "fields": []}},
+        )
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": "validation_error", "message": msg, "fields": []}},
+    )
+
+
+# --- Health ---
+
+@app.get("/health", tags=["health"])
+def health():
+    return {"status": "ok"}
+
+
+# --- Categories ---
+
+@app.get("/categories", response_model=List[CategoryOut], tags=["categories"])
+def list_categories():
+    return crud.list_categories()
+
+
+@app.post("/categories", response_model=CategoryOut, status_code=201, tags=["categories"])
+def create_category(category_in: CategoryCreate):
+    return crud.create_category(category_in)
+
+
+# --- Expenses ---
+
+@app.post("/expenses", response_model=ExpenseOut, status_code=201, tags=["expenses"])
+def create_expense(expense_in: ExpenseCreate):
+    return crud.create_expense(expense_in)
+
+
+@app.get("/expenses", response_model=List[ExpenseOut], tags=["expenses"])
+def list_expenses(
+    text: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    amount_min: Optional[Decimal] = Query(None),
+    amount_max: Optional[Decimal] = Query(None),
+):
+    return crud.list_expenses(
+        text=text,
+        category=category,
+        status=status,
+        date_from=date_from,
+        date_to=date_to,
+        amount_min=float(amount_min) if amount_min is not None else None,
+        amount_max=float(amount_max) if amount_max is not None else None,
+    )
+
+
+@app.get("/expenses/{expense_id}", response_model=ExpenseOut, tags=["expenses"])
+def get_expense(expense_id: int):
+    expense = crud.get_expense(expense_id)
+    if expense is None:
+        raise not_found_error("Expense")
+    return expense

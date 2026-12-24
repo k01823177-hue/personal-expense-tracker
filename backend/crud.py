@@ -1,0 +1,149 @@
+"""CRUD operations for categories and expenses."""
+
+from typing import List, Optional
+from datetime import date
+
+from backend.database import get_connection
+from backend.errors import validation_error, not_found_error
+from backend.schemas import CategoryCreate, CategoryOut, ExpenseCreate, ExpenseOut, ExpenseUpdate
+
+
+# --- Categories ---
+
+def list_categories() -> List[CategoryOut]:
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT id, name FROM categories ORDER BY name").fetchall()
+        return [CategoryOut(id=r["id"], name=r["name"]) for r in rows]
+    finally:
+        conn.close()
+
+
+def create_category(category_in: CategoryCreate) -> CategoryOut:
+    import sqlite3
+    conn = get_connection()
+    try:
+        try:
+            cur = conn.execute(
+                "INSERT INTO categories (name) VALUES (?)", (category_in.name,)
+            )
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            raise validation_error("Category already exists", fields=["name"])
+        cat_id = cur.lastrowid
+        row = conn.execute("SELECT id, name FROM categories WHERE id = ?", (cat_id,)).fetchone()
+        return CategoryOut(id=row["id"], name=row["name"])
+    finally:
+        conn.close()
+
+
+# --- Expenses ---
+
+def create_expense(expense_in: ExpenseCreate) -> ExpenseOut:
+    conn = get_connection()
+    try:
+        cat = conn.execute("SELECT id FROM categories WHERE id = ?", (expense_in.category_id,)).fetchone()
+        if cat is None:
+            raise not_found_error("Category")
+        cur = conn.execute(
+            """
+            INSERT INTO expenses (title, category_id, amount, expense_date, status)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                expense_in.title,
+                expense_in.category_id,
+                float(expense_in.amount),
+                expense_in.expense_date.isoformat(),
+                expense_in.status,
+            ),
+        )
+        conn.commit()
+        exp_id = cur.lastrowid
+        row = conn.execute(
+            "SELECT id, title, category_id, amount, expense_date, status FROM expenses WHERE id = ?",
+            (exp_id,),
+        ).fetchone()
+        return ExpenseOut(
+            id=row["id"],
+            title=row["title"],
+            category_id=row["category_id"],
+            amount=row["amount"],
+            expense_date=row["expense_date"],
+            status=row["status"],
+        )
+    finally:
+        conn.close()
+
+
+def list_expenses(
+    text: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    amount_min: Optional[float] = None,
+    amount_max: Optional[float] = None,
+) -> List[ExpenseOut]:
+    conn = get_connection()
+    try:
+        query = "SELECT id, title, category_id, amount, expense_date, status FROM expenses WHERE 1=1"
+        params: list = []
+        if text:
+            query += " AND title LIKE ?"
+            params.append(f"%{text}%")
+        if category:
+            query += """ AND category_id IN (SELECT id FROM categories WHERE name = ?)"""
+            params.append(category)
+        if status:
+            query += " AND status = ?"
+            params.append(status)
+        if date_from:
+            query += " AND expense_date >= ?"
+            params.append(date_from.isoformat())
+        if date_to:
+            query += " AND expense_date <= ?"
+            params.append(date_to.isoformat())
+        if amount_min is not None:
+            query += " AND amount >= ?"
+            params.append(amount_min)
+        if amount_max is not None:
+            query += " AND amount <= ?"
+            params.append(amount_max)
+        query += " ORDER BY expense_date DESC, id DESC"
+        rows = conn.execute(query, params).fetchall()
+        return [
+            ExpenseOut(
+                id=r["id"],
+                title=r["title"],
+                category_id=r["category_id"],
+                amount=r["amount"],
+                expense_date=r["expense_date"],
+                status=r["status"],
+            )
+            for r in rows
+        ]
+    finally:
+        conn.close()
+
+
+def get_expense(expense_id: int) -> Optional[ExpenseOut]:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT id, title, category_id, amount, expense_date, status FROM expenses WHERE id = ?",
+            (expense_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return ExpenseOut(
+            id=row["id"],
+            title=row["title"],
+            category_id=row["category_id"],
+            amount=row["amount"],
+            expense_date=row["expense_date"],
+            status=row["status"],
+        )
+    finally:
+        conn.close()

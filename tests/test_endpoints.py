@@ -1,0 +1,133 @@
+from fastapi.testclient import TestClient
+
+from backend.main import app
+
+client = TestClient(app)
+
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
+def test_list_categories():
+    r = client.get("/categories")
+    assert r.status_code == 200
+    names = [c["name"] for c in r.json()]
+    for expected in ["Bills", "Food", "Other", "Shopping", "Travel"]:
+        assert expected in names
+
+
+def test_create_category():
+    import time
+    name = f"Cat{int(time.time())}"
+    r = client.post("/categories", json={"name": name})
+    assert r.status_code == 201
+    assert r.json()["name"] == name
+    assert "id" in r.json()
+
+
+def test_create_category_duplicate_case_insensitive():
+    client.post("/categories", json={"name": "ZzzDup"})
+    r = client.post("/categories", json={"name": "zzzdup"})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "validation_error"
+    assert r.json()["error"]["code"] == "validation_error"
+
+
+def test_create_category_blank():
+    r = client.post("/categories", json={"name": ""})
+    assert r.status_code == 422
+
+
+def test_create_expense():
+    r = client.post("/expenses", json={
+        "title": "Coffee",
+        "category_id": 1,
+        "amount": "12.50",
+        "expense_date": "2026-12-24",
+        "status": "Planned",
+    })
+    assert r.status_code == 201
+    body = r.json()
+    assert body["title"] == "Coffee"
+    assert body["amount"] == "12.5" or body["amount"] == 12.5
+    assert body["status"] == "Planned"
+    assert body["id"] is not None
+
+
+def test_create_expense_invalid_amount():
+    r = client.post("/expenses", json={
+        "title": "Coffee",
+        "category_id": 1,
+        "amount": "0",
+        "expense_date": "2026-12-24",
+    })
+    assert r.status_code == 422
+
+
+def test_create_expense_blank_title():
+    r = client.post("/expenses", json={
+        "title": "",
+        "category_id": 1,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+    })
+    assert r.status_code == 422
+
+
+def test_create_expense_unknown_category():
+    r = client.post("/expenses", json={
+        "title": "Coffee",
+        "category_id": 999,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+    })
+    assert r.status_code == 404
+
+
+def test_list_expenses():
+    client.post("/expenses", json={
+        "title": "Lunch",
+        "category_id": 1,
+        "amount": "20.00",
+        "expense_date": "2026-12-24",
+        "status": "Paid",
+    })
+    r = client.get("/expenses")
+    assert r.status_code == 200
+    assert len(r.json()) >= 1
+
+
+def test_get_expense():
+    r = client.post("/expenses", json={
+        "title": "Bus fare",
+        "category_id": 2,
+        "amount": "5.00",
+        "expense_date": "2026-12-24",
+    })
+    exp_id = r.json()["id"]
+    r = client.get(f"/expenses/{exp_id}")
+    assert r.status_code == 200
+    assert r.json()["title"] == "Bus fare"
+
+
+def test_get_expense_not_found():
+    r = client.get("/expenses/999999")
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "not_found"
+
+
+def test_filter_expenses_by_status():
+    client.post("/expenses", json={
+        "title": "Filter test",
+        "category_id": 1,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+        "status": "Paid",
+    })
+    r = client.get("/expenses", params={"status": "Paid"})
+    assert r.status_code == 200
+    for e in r.json():
+        assert e["status"] == "Paid"
