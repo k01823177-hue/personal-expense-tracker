@@ -32,9 +32,13 @@ def press(key: str):
 
 
 def render():
-    st.title("Calculator")
+    st.markdown(
+        '<h1>Calculator <span class="accent">Tool</span></h1>',
+        unsafe_allow_html=True,
+    )
     _, middle, _ = st.columns([1, 2, 1])
     with middle, st.container(key="glass_calc"):
+        st.markdown('<div class="section-label">Enter a sum</div>', unsafe_allow_html=True)
         st.text_input("Sum", key="sum", placeholder="For example: 120+45*2")
         for row in KEYS:
             for column, key in zip(st.columns(4), row):
@@ -56,7 +60,14 @@ def render():
             result = calculate(st.session_state["sum"])
         except ValueError:
             return
-        st.markdown(f"Answer: **{money(result) if result >= 0 else result}**")
+        st.markdown(
+            f'<div style="margin-top:1.5rem;">'
+            f'<span class="muted" style="font-size:0.875rem;">Answer</span><br>'
+            f'<span class="total" style="font-size:2rem;">{money(result) if result >= 0 else result}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
         if result > 0 and st.button("Use as expense amount", use_container_width=True):
             st.session_state["prefill_amount"] = float(result)
             st.switch_page(st.session_state["add_page"])
+

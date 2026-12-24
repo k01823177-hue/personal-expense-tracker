@@ -1,6 +1,5 @@
 """Settings page: currency, date format, theme."""
 
-
 import streamlit as st
 
 from frontend.api_client import get_setting, get_settings, set_setting
@@ -11,7 +10,10 @@ DATE_FORMATS = {"DD/MM/YYYY": "DD/MM/YYYY", "MM/DD/YYYY": "MM/DD/YYYY", "YYYY-MM
 
 
 def render():
-    st.title("Settings")
+    st.markdown(
+        '<h1>Settings <span class="accent">Preferences</span></h1>',
+        unsafe_allow_html=True,
+    )
 
     # Load current settings
     settings, err = get_settings()
@@ -22,7 +24,7 @@ def render():
     current_currency = settings.get("currency", "₹")
     current_date_format = settings.get("date_format", "DD/MM/YYYY")
 
-    st.subheader("Currency")
+    st.markdown('<div class="section-label">Currency</div>', unsafe_allow_html=True)
     currency = st.selectbox(
         "Currency symbol",
         options=list(CURRENCY_SYMBOLS.keys()),
@@ -31,7 +33,7 @@ def render():
         key="settings_currency",
     )
 
-    st.subheader("Date Format")
+    st.markdown('<div class="section-label">Date format</div>', unsafe_allow_html=True)
     date_format = st.selectbox(
         "Date format",
         options=list(DATE_FORMATS.keys()),
@@ -52,6 +54,14 @@ def render():
             st.success("Settings saved.")
 
     st.divider()
-    st.subheader("About")
-    st.write("Personal Expense Tracker — Skill Lab project (1BCSK307)")
-    st.write("Built with Streamlit, FastAPI, and SQLite.")
+
+    st.markdown(
+        '<div class="glass sheet" style="padding:1.5rem;">'
+        '<div class="section-label">About</div>'
+        '<p style="color:#CBD5E1; font-size:0.875rem; margin-bottom:0.5rem;">'
+        'Personal Expense Tracker — Skill Lab project (1BCSK307)</p>'
+        '<p style="color:#CBD5E1; font-size:0.875rem;">Built with Streamlit, FastAPI, and SQLite.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+

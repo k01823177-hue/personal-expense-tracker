@@ -7,7 +7,10 @@ from frontend.ui import money
 
 
 def render():
-    st.title("Add expense")
+    st.markdown(
+        '<h1>Add expense <span class="accent">Tracker</span></h1>',
+        unsafe_allow_html=True,
+    )
     if "added" in st.session_state:
         st.success(st.session_state.pop("added"))
 
@@ -21,6 +24,8 @@ def render():
     n = st.session_state.get("form_number", 0)
     if "prefill_amount" in st.session_state:
         st.session_state[f"new_amount_{n}"] = st.session_state.pop("prefill_amount")
+
+    st.markdown('<div class="section-label">New expense</div>', unsafe_allow_html=True)
     with st.form(f"add_{n}"):
         title = st.text_input("Title", placeholder="For example: Bus pass", key=f"new_title_{n}")
         left, right = st.columns(2)
@@ -61,8 +66,13 @@ def render():
             st.rerun()
 
     st.divider()
-    st.subheader("Generate recurring expenses")
-    st.caption("Create next month's instances for recurring expenses (e.g., rent, subscriptions).")
+    st.markdown('<div class="section-label">Recurring expenses</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="muted" style="font-size:0.85rem;">'
+        'Create next month&#39;s instances for recurring expenses (e.g., rent, subscriptions).'
+        '</p>',
+        unsafe_allow_html=True,
+    )
     if st.button("Generate recurring expenses", use_container_width=True, key="gen_recurring_btn"):
         _, err = generate_recurring()
         if err:
@@ -70,3 +80,4 @@ def render():
         else:
             st.success("Recurring expenses generated for next month.")
             st.rerun()
+

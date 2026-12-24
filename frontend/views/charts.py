@@ -10,7 +10,6 @@ from frontend.api_client import get_categories, get_expenses
 from frontend.ui import money, month_name
 
 STATUS_COLOURS = alt.Scale(domain=["Paid", "Planned"], range=["#2FB391", "#E0A23C"])
-# Not the Paid and Planned colours, so the two are never mixed up
 CATEGORY_COLOURS = ["#6C8CF5", "#C77DD6", "#57B8D9", "#E5707A", "#A6B36B"]
 RUPEES = alt.Axis(labelExpr="'₹' + format(datum.value, ',')", tickCount=5)
 
@@ -20,14 +19,23 @@ def draw(chart):
 
 
 def render():
-    st.title("Charts")
+    st.markdown(
+        '<h1>Charts <span class="accent">Insights</span></h1>',
+        unsafe_allow_html=True,
+    )
     expenses, err1 = get_expenses()
     cats, err2 = get_categories()
     if err1 or err2:
         st.error(err1 or err2)
         return
     if not expenses:
-        st.info("Add an expense to see charts.")
+        st.markdown(
+            '<div class="glass sheet" style="text-align:center; padding: 2.5rem 1rem;">'
+            '<div class="section-label">Get started</div>'
+            '<h3 style="color:#F8FAFC; margin-bottom:0.5rem;">Add an expense to see charts.</h3>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
         return
 
     names = {c["name"]: c["id"] for c in cats}
@@ -49,13 +57,13 @@ def render():
     )
     chosen = data[data["month"] == month]
 
+    st.markdown('<div class="section-label">Spending by day</div>', unsafe_allow_html=True)
     with st.container(key="glass_daily"):
-        st.subheader("Spending by day")
         daily = chosen.groupby(["date", "status"], as_index=False)["amount"].sum()
         daily["day"] = [date.fromisoformat(d).strftime("%d %b") for d in daily["date"]]
         draw(
             alt.Chart(daily)
-            .mark_bar(cornerRadius=5, size=22)
+            .mark_bar(cornerRadius=6, size=24)
             .encode(
                 x=alt.X("day:N", title=None, sort=alt.SortField("date"), axis=alt.Axis(labelAngle=0)),
                 y=alt.Y("amount:Q", title=None, axis=RUPEES),
@@ -67,11 +75,11 @@ def render():
 
     left, right = st.columns(2)
     with left, st.container(key="glass_share"):
-        st.subheader("Share by category")
+        st.markdown('<div class="section-label">Share by category</div>', unsafe_allow_html=True)
         share = chosen.groupby("category", as_index=False)["amount"].sum()
         draw(
             alt.Chart(share)
-            .mark_arc(innerRadius=54, outerRadius=88, cornerRadius=5, padAngle=0.02)
+            .mark_arc(innerRadius=56, outerRadius=90, cornerRadius=6, padAngle=0.02)
             .encode(
                 theta="amount:Q",
                 color=alt.Color("category:N", title=None, scale=alt.Scale(range=CATEGORY_COLOURS), legend=alt.Legend(orient="bottom", columns=3)),
@@ -84,12 +92,12 @@ def render():
             st.caption(f"Biggest: {top['category']}, {money(top['amount'])}")
 
     with right, st.container(key="glass_months"):
-        st.subheader("Month by month")
+        st.markdown('<div class="section-label">Month by month</div>', unsafe_allow_html=True)
         monthly = chosen.groupby(["month", "status"], as_index=False)["amount"].sum()
         monthly["name"] = [date.fromisoformat(m + "-01").strftime("%b %Y") for m in monthly["month"]]
         draw(
             alt.Chart(monthly)
-            .mark_bar(cornerRadius=5, size=30)
+            .mark_bar(cornerRadius=6, size=30)
             .encode(
                 x=alt.X("name:N", title=None, sort=alt.SortField("month"), axis=alt.Axis(labelAngle=0)),
                 y=alt.Y("amount:Q", title=None, axis=RUPEES),
@@ -99,3 +107,4 @@ def render():
             .properties(height=260)
         )
         st.caption(f"All months together: {money(data['amount'].sum())}")
+

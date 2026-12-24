@@ -36,6 +36,7 @@ def edit_dialog(exp: dict, cats: list):
     current = next((c["name"] for c in cats if c["id"] == exp["category_id"]), names[0])
     key = exp["id"]
 
+    st.markdown('<div class="section-label">Edit expense</div>', unsafe_allow_html=True)
     title = st.text_input("Title", value=exp["title"], key=f"title_{key}")
     category = st.selectbox("Category", names, index=names.index(current), key=f"cat_{key}")
     amount = st.number_input(
@@ -78,7 +79,14 @@ def edit_dialog(exp: dict, cats: list):
 @st.dialog("Delete expense")
 def delete_dialog(exp: dict):
     """Confirm deletion of an expense."""
-    st.write(f"Delete **{exp['title']}** ({money(exp['amount'])}? You cannot undo this.")
+    st.markdown(
+        f'<div class="glass sheet" style="padding:1.5rem; text-align:center;">'
+        f'<div class="section-label">Confirm delete</div>'
+        f'<p style="color:#F8FAFC; margin-bottom:1.5rem;">'
+        f'Delete <strong>{exp["title"]}</strong> ({money(exp["amount"])}). You cannot undo this.</p>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
     yes, no = st.columns(2)
     if yes.button("Delete", type="primary", use_container_width=True):
         _, err = delete_expense(exp["id"])
@@ -93,6 +101,7 @@ def delete_dialog(exp: dict):
 @st.dialog("Add category")
 def add_category_dialog():
     """Add a new category."""
+    st.markdown('<div class="section-label">New category</div>', unsafe_allow_html=True)
     new_name = st.text_input("Category name", placeholder="For example: Utilities")
     if st.button("Create category", type="primary", use_container_width=True):
         if not new_name.strip():
@@ -109,13 +118,17 @@ def add_category_dialog():
 @st.dialog("Receipt details")
 def receipt_dialog(expense_id: int, receipts: list):
     """Show receipts for an expense."""
+    st.markdown('<div class="section-label">Receipts</div>', unsafe_allow_html=True)
     st.write(f"Receipts for expense {expense_id}:")
     for r in receipts:
         st.write(f"- {r['filename']} ({r['uploaded_at']})")
 
 
 def render():
-    st.title("Expenses")
+    st.markdown(
+        '<h1>Expenses <span class="accent">Tracker</span></h1>',
+        unsafe_allow_html=True,
+    )
     if "flash" in st.session_state:
         st.toast(st.session_state.pop("flash"))
 
@@ -127,6 +140,7 @@ def render():
 
     # --- Category management ---
     with st.expander("Manage categories", expanded=False):
+        st.markdown('<div class="section-label">Categories</div>', unsafe_allow_html=True)
         col_add, col_btn = st.columns([4, 1])
         col_add.text_input("New category name", key="new_cat_name", placeholder="For example: Utilities")
         if col_add.button("Add", use_container_width=True, key="add_cat_btn"):
@@ -146,6 +160,7 @@ def render():
     st.divider()
 
     # --- Search & filters ---
+    st.markdown('<div class="section-label">Search & filters</div>', unsafe_allow_html=True)
     search, category, status = st.columns([3, 2, 2])
     text = search.text_input("Search title", placeholder="For example: lunch")
     chosen_category = category.selectbox("Category", ["All"] + list(names.values()))
@@ -170,11 +185,25 @@ def render():
         st.error(err)
         return
     if not expenses:
-        st.info("Nothing to show. Change the search or filters, or add an expense.")
+        st.markdown(
+            '<div class="glass sheet" style="text-align:center; padding: 2.5rem 1rem;">'
+            '<div class="section-label">No results</div>'
+            '<h3 style="color:#F8FAFC; margin-bottom:0.5rem;">Nothing to show</h3>'
+            '<p class="sub">Change the search or filters, or add an expense.</p>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
         return
 
     total = sum(float(e["amount"]) for e in expenses)
-    st.markdown(f"**{len(expenses)}** shown, adding up to **{money(total)}**")
+    st.markdown(
+        f'<div class="glass sheet" style="padding:0.75rem 1rem; margin-bottom:1rem;">'
+        f'<span style="font-weight:600; color:#E2E8F0;">{len(expenses)}</span> '
+        f'<span class="muted">shown, adding up to</span> '
+        f'<span class="total" style="font-size:1.25rem;">{money(total)}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
     # --- Export CSV ---
     buf = io.StringIO()
@@ -232,7 +261,7 @@ def render():
         "Status": [e["status"] for e in expenses],
         "Amount (₹)": [float(e["amount"]) for e in expenses],
     })
-    colours = {"Paid": "color: #0F6B50", "Planned": "color: #8A5A10"}
+    colours = {"Paid": "color: #6EE7B7", "Planned": "color: #FCD34D"}
     styled = table.style.map(colours.get, subset=["Status"]).format({"Amount (₹)": "{:,.2f}"})
     # A new key when the filters change keeps a ticked row from pointing at another record
     shown = ",".join(str(e["id"]) for e in expenses)
@@ -248,11 +277,14 @@ def render():
 
     picked = event.selection.rows
     if not picked:
-        st.caption("Tick the box beside a row to edit or delete it.")
+        st.markdown(
+            '<p class="muted" style="font-size:0.85rem;">Tick the box beside a row to edit or delete it.</p>',
+            unsafe_allow_html=True,
+        )
         return
     exp = expenses[picked[0]]
     label, edit, delete = st.columns([4, 1, 1], vertical_alignment="center")
-    label.markdown(f"Selected: **{exp['title']}**")
+    label.markdown(f"Selected: <strong>{exp['title']}</strong>", unsafe_allow_html=True)
     if edit.button("Edit", use_container_width=True):
         edit_dialog(exp, cats)
     if delete.button("Delete", type="primary", use_container_width=True):
@@ -271,7 +303,11 @@ def render():
     elif receipts:
         for r in receipts:
             col_r, col_d = st.columns([6, 1])
-            col_r.caption(f"📄 {r['filename']}  ({r['uploaded_at']})")
+            col_r.markdown(
+                f'<span style="color:#CBD5E1;">📄 {r["filename"]}</span> '
+                f'<span class="muted" style="font-size:0.8rem;">({r["uploaded_at"]})</span>',
+                unsafe_allow_html=True,
+            )
             if col_d.button("Delete", key=f"del_receipt_{r['id']}", use_container_width=True):
                 _, err = delete_receipt(r["id"])
                 if err:
@@ -290,3 +326,4 @@ def render():
         else:
             st.success("Receipt attached.")
             st.rerun()
+
