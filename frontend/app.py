@@ -4,9 +4,11 @@ import streamlit as st
 
 from frontend.api_client import health_check
 from frontend.pages.add_expense import render as render_add
+from frontend.pages.records import render as render_records
 
 PAGES = {
     "Add Expense": render_add,
+    "All Expenses": render_records,
 }
 
 
