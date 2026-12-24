@@ -176,3 +176,43 @@ def test_delete_expense():
 def test_delete_expense_not_found():
     r = client.delete("/expenses/999999")
     assert r.status_code == 404
+
+
+def test_summary_status_counts():
+    client.post("/expenses", json={
+        "title": "Status test",
+        "category_id": 1,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+        "status": "Paid",
+    })
+    client.post("/expenses", json={
+        "title": "Status test 2",
+        "category_id": 1,
+        "amount": "5.00",
+        "expense_date": "2026-12-24",
+        "status": "Planned",
+    })
+    r = client.get("/summary/status-counts")
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("Paid", 0) >= 1
+    assert body.get("Planned", 0) >= 1
+
+
+def test_summary_monthly_by_category():
+    client.post("/expenses", json={
+        "title": "Monthly test",
+        "category_id": 1,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+        "status": "Paid",
+    })
+    r = client.get("/summary/monthly-by-category")
+    assert r.status_code == 200
+    body = r.json()
+    month_key = "2026-12"
+    assert month_key in body
+    assert "Food" in body[month_key]
+    val = body[month_key]["Food"]["Paid"]
+    assert float(val) >= 10.0

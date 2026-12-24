@@ -127,3 +127,13 @@ def delete_expense_endpoint(expense_id: int):
     if not deleted:
         raise not_found_error("Expense")
     return None
+
+
+@app.get("/summary/status-counts", tags=["summary"])
+def summary_status_counts_endpoint():
+    return crud.summary_status_counts()
+
+
+@app.get("/summary/monthly-by-category", tags=["summary"])
+def summary_monthly_by_category_endpoint():
+    return crud.summary_monthly_by_category()

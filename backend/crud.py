@@ -179,3 +179,45 @@ def delete_expense(expense_id: int) -> bool:
         return cur.rowcount > 0
     finally:
         conn.close()
+
+
+def summary_status_counts() -> dict:
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT status, COUNT(*) AS c FROM expenses GROUP BY status"
+        ).fetchall()
+        return {r["status"]: r["c"] for r in rows}
+    finally:
+        conn.close()
+
+
+def summary_monthly_by_category() -> dict:
+    """Monthly totals, Paid and Planned separate.
+
+    Returns: {"2026-12": {"Food": {"Paid": 12.5, "Planned": 3.0}, ...}}
+    """
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT substr(expense_date, 1, 7) AS month,
+                   c.name AS category,
+                   e.status,
+                   SUM(e.amount) AS total
+            FROM expenses e
+            JOIN categories c ON e.category_id = c.id
+            GROUP BY month, c.name, e.status
+            ORDER BY month, c.name, e.status
+            """
+        ).fetchall()
+        result: dict = {}
+        for r in rows:
+            month = r["month"]
+            category = r["category"]
+            status = r["status"]
+            total = r["total"]
+            result.setdefault(month, {}).setdefault(category, {})[status] = total
+        return result
+    finally:
+        conn.close()
