@@ -147,3 +147,35 @@ def get_expense(expense_id: int) -> Optional[ExpenseOut]:
         )
     finally:
         conn.close()
+
+
+def update_expense(expense_id: int, expense_in: ExpenseUpdate) -> Optional[ExpenseOut]:
+    conn = get_connection()
+    try:
+        existing = conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+        if existing is None:
+            return None
+        update_data = expense_in.model_dump(exclude_unset=True)
+        if not update_data:
+            return get_expense(expense_id)
+        if "amount" in update_data:
+            update_data["amount"] = float(update_data["amount"])
+        if "expense_date" in update_data:
+            update_data["expense_date"] = update_data["expense_date"].isoformat()
+        set_clause = ", ".join(f"{k} = ?" for k in update_data)
+        values = list(update_data.values()) + [expense_id]
+        conn.execute(f"UPDATE expenses SET {set_clause} WHERE id = ?", values)
+        conn.commit()
+        return get_expense(expense_id)
+    finally:
+        conn.close()
+
+
+def delete_expense(expense_id: int) -> bool:
+    conn = get_connection()
+    try:
+        cur = conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()

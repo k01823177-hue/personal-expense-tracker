@@ -131,3 +131,48 @@ def test_filter_expenses_by_status():
     assert r.status_code == 200
     for e in r.json():
         assert e["status"] == "Paid"
+
+
+def test_update_expense():
+    r = client.post("/expenses", json={
+        "title": "Before",
+        "category_id": 1,
+        "amount": "10.00",
+        "expense_date": "2026-12-24",
+        "status": "Planned",
+    })
+    exp_id = r.json()["id"]
+    r = client.put(f"/expenses/{exp_id}", json={
+        "title": "After",
+        "amount": "15.00",
+        "status": "Paid",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["title"] == "After"
+    assert body["amount"] == "15.0" or body["amount"] == 15.0
+    assert body["status"] == "Paid"
+
+
+def test_update_expense_not_found():
+    r = client.put("/expenses/999999", json={"title": "Nope"})
+    assert r.status_code == 404
+
+
+def test_delete_expense():
+    r = client.post("/expenses", json={
+        "title": "To delete",
+        "category_id": 1,
+        "amount": "5.00",
+        "expense_date": "2026-12-24",
+    })
+    exp_id = r.json()["id"]
+    r = client.delete(f"/expenses/{exp_id}")
+    assert r.status_code == 204
+    r = client.get(f"/expenses/{exp_id}")
+    assert r.status_code == 404
+
+
+def test_delete_expense_not_found():
+    r = client.delete("/expenses/999999")
+    assert r.status_code == 404

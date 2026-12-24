@@ -14,6 +14,7 @@ import sqlite3
 from backend.schemas import (
     CategoryCreate, CategoryOut,
     ExpenseCreate, ExpenseOut,
+    ExpenseUpdate,
 )
 from backend import crud
 
@@ -110,3 +111,19 @@ def get_expense(expense_id: int):
     if expense is None:
         raise not_found_error("Expense")
     return expense
+
+
+@app.put("/expenses/{expense_id}", response_model=ExpenseOut, tags=["expenses"])
+def update_expense_endpoint(expense_id: int, expense_in: ExpenseUpdate):
+    expense = crud.update_expense(expense_id, expense_in)
+    if expense is None:
+        raise not_found_error("Expense")
+    return expense
+
+
+@app.delete("/expenses/{expense_id}", status_code=204, tags=["expenses"])
+def delete_expense_endpoint(expense_id: int):
+    deleted = crud.delete_expense(expense_id)
+    if not deleted:
+        raise not_found_error("Expense")
+    return None
