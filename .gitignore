@@ -31,3 +31,9 @@ Thumbs.db
 docs/instruction.pdf
 docs/New_List_Problem_Statements (1).xlsx
 docs/AI Skill Lab Report format.docx
+
+# Files to remove from GitHub tracking (keep locally)
+.coverage
+*.log
+docs/HERMES_PLAN.md
+docs/diagrams/
