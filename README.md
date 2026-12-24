@@ -8,11 +8,14 @@ A digital Personal Expense Tracker built with **Python, Streamlit, FastAPI, SQLi
 ## Features
 
 1. **Add a new expense** — Title, Category, Amount, Date, Status (Planned/Paid)
-2. **View all records** — Table view of all expenses
+2. **View all records** — Table view of all expenses on the Expenses page
 3. **Edit and delete** — Modify any record; delete with confirmation
-4. **Search and filter** — By title, category, status, date range, and amount range
+4. **Search and filter** — On the Expenses page, by title, category, status, date range, and amount range
 5. **Track status** — Planned or Paid on every expense
-6. **Summary dashboard** — Record counts by status, monthly totals by category with chart
+6. **Summary dashboard** — Record counts by status, monthly totals by category with chart (Overview page)
+7. **Charts** — Spending by day, share by category, month-by-month trends
+8. **Calculator** — Built-in calculator for quick sums
+9. **Dark glass design** — Modern liquid-glass UI with dark theme
 
 ## Tech Stack
 
@@ -37,19 +40,27 @@ expense-tracker/
 ├── frontend/
 │   ├── __init__.py
 │   ├── app.py           # Streamlit app + navigation
+│   ├── api_client.py    # REST API calls
+│   ├── calc.py          # Calculator logic
+│   ├── ui.py            # Shared colours, CSS, money formatting
+│   ├── static/          # Fonts (Plex) and static assets
 │   └── views/
 │       ├── __init__.py
 │       ├── add_expense.py
-│       ├── records.py
-│       ├── search.py
-│       └── dashboard.py
+│       ├── calculator.py
+│       ├── charts.py
+│       ├── dashboard.py
+│       └── records.py
 ├── tests/
 │   ├── conftest.py
+│   ├── test_calculator.py   # Calculator tests
 │   ├── test_validation.py   # Database constraint tests
 │   ├── test_schemas.py      # Pydantic schema tests
 │   └── test_endpoints.py    # API endpoint tests
+├── .streamlit/
+│   └── config.toml        # Dark theme + static serving
 ├── docs/
-│   ├── screenshots/       # 5 screenshots of every screen + /docs
+│   ├── screenshots/       # Screenshots of every screen
 │   └── report/
 ├── expenses.db            # SQLite database (excluded from Git)
 ├── requirements.txt
@@ -83,6 +94,16 @@ python -m streamlit run frontend/app.py --server.port 8501
 ```
 
 Then open http://localhost:8501 in your browser.
+
+## Pages
+
+- **Overview** — Status counts, monthly totals by category, latest expenses
+- **Charts** — Spending by day, share by category, month-by-month trends
+- **Expenses** — All records table with search, filters, edit and delete
+- **Add expense** — Add a new expense form
+- **Calculator** — Built-in calculator
+
+Search and filter now live on the **Expenses** page (title, category, status, date range, amount range).
 
 ## API Endpoints
 
@@ -125,16 +146,16 @@ Interactive API docs: http://localhost:8000/docs
 .venv\Scripts\python.exe -m pytest tests/ -v
 ```
 
-38 tests pass, 95% coverage.
+50 tests pass.
 
 ## Screenshots
 
 See `docs/screenshots/`:
-- 01_dashboard.png — Status counts + monthly totals chart
-- 02_add_expense.png — Add expense form
-- 03_all_expenses.png — Table with edit/delete
-- 04_search_filter.png — Search and filter UI
-- 05_api_docs.png — FastAPI /docs
+- 01_overview.png — Status counts + monthly totals chart
+- 02_charts.png — Spending by day and category share
+- 03_expenses.png — Table with search, filters, edit/delete
+- 04_add_expense.png — Add expense form
+- 05_calculator.png — Built-in calculator
 
 ## GitHub
 

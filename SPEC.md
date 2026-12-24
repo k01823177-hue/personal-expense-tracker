@@ -62,9 +62,13 @@ Base URL: http://localhost:8000
 
 ## Frontend — Streamlit
 - Calls only the REST API — no direct database access in frontend/.
-- Screens: Dashboard, Add Expense, All Expenses, Search and Filter.
-- Dashboard: status counts, monthly totals table and chart.
-- All Expenses: table view with edit and delete (delete with confirmation).
+- Screens: Overview, Charts, Expenses, Add expense, Calculator. Search and filter live on the Expenses page.
+- Overview: status counts, monthly totals table and chart.
+- Charts: spending by day, share by category, month-by-month trends.
+- Expenses: table view with search, filters, edit and delete (delete with confirmation).
+- Add expense: add a new expense form.
+- Calculator: built-in calculator for quick sums.
+- Dark glass design: modern liquid-glass UI with dark theme.
 - Clear messages for errors and for "API is not running".
 
 ## Feature-to-implementation traceability (problem statement)
@@ -73,10 +77,11 @@ Base URL: http://localhost:8000
 | 1 | Add a new expense (Title, Category, Amount, Date) | POST /expenses | Add Expense |
 | 2 | View all records in a table | GET /expenses | All Expenses |
 | 3 | Edit and delete a record | PUT /expenses/{id}, DELETE /expenses/{id} | All Expenses |
-| 4 | Search and filter by key field or status | GET /expenses (filters) | Search and Filter |
+| 4 | Search and filter by key field or status | GET /expenses (filters) | Expenses |
 | 5 | Track status: Planned, Paid | status column + CHECK constraint | All screens |
 | 6 | Summary dashboard with record counts by status | GET /summary/status-counts | Dashboard |
 | Business rule | Amount positive, monthly totals by category | CHECK(amount>0), GET /summary/monthly-by-category | Dashboard |
+| 8 | Calculator for quick sums | — | Calculator |
 
 ## PROMPT_LOG.md (required per instruction.pdf)
 - Records every AI-assisted tool and subagent prompt from the first prompt onward.
