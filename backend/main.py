@@ -359,27 +359,23 @@ async def delete_receipt(request: Request, receipt_id: int):
 @app.get("/receipts/{receipt_id}/file", tags=["receipts"])
 @limiter.limit("30/minute")
 async def get_receipt_file(request: Request, receipt_id: int):
-    conn = get_connection()
-    try:
-        row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ?", (receipt_id,)).fetchone()
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT file_path, filename FROM receipts WHERE id = ?", (receipt_id,))
+        row = await cur.fetchone()
         if row is None:
             raise not_found_error("Receipt")
         return FileResponse(row["file_path"], filename=row["filename"])
-    finally:
-        conn.close()
 
 
 @app.get("/expenses/{expense_id}/receipts/{receipt_id}/file", tags=["receipts"])
 @limiter.limit("30/minute")
 async def get_receipt_file_by_expense(request: Request, expense_id: int, receipt_id: int):
-    conn = get_connection()
-    try:
-        row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ? AND expense_id = ?", (receipt_id, expense_id)).fetchone()
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT file_path, filename FROM receipts WHERE id = ? AND expense_id = ?", (receipt_id, expense_id))
+        row = await cur.fetchone()
         if row is None:
             raise not_found_error("Receipt")
         return FileResponse(row["file_path"], filename=row["filename"])
-    finally:
-        conn.close()
 
 
 # --- Settings ---
@@ -409,15 +405,9 @@ async def set_setting(request: Request, key: str, value: str):
 @app.delete("/settings/{key}", tags=["settings"])
 @limiter.limit("30/minute")
 async def delete_setting(request: Request, key: str):
-    value = await crud.get_setting(key)
-    if value is None:
+    ok = await crud.delete_setting(key)
+    if not ok:
         raise not_found_error("Setting")
-    conn = get_connection()
-    try:
-        conn.execute("DELETE FROM user_settings WHERE key = ?", (key,))
-        conn.commit()
-    finally:
-        conn.close()
     return {"key": key, "deleted": True}
 
 
@@ -428,19 +418,17 @@ async def delete_setting(request: Request, key: str):
 async def mark_recurring(request: Request, expense_id: int, recurrence_type: str = "monthly"):
     if recurrence_type not in ("monthly",):
         raise validation_error("Invalid recurrence type", fields=["recurrence_type"])
-    conn = get_connection()
-    try:
-        existing = conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,))
+        existing = await cur.fetchone()
         if existing is None:
             raise not_found_error("Expense")
-        conn.execute(
+        await conn.execute(
             "UPDATE expenses SET recurring = 1, recurrence_type = ? WHERE id = ?",
             (recurrence_type, expense_id),
         )
-        conn.commit()
+        await conn.commit()
         return {"id": expense_id, "recurring": True, "recurrence_type": recurrence_type}
-    finally:
-        conn.close()
 
 
 @app.post("/expenses/recurring/generate", tags=["recurring"])

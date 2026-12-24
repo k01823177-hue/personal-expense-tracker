@@ -23,10 +23,6 @@ from backend.schemas import (
 async def list_categories() -> List[CategoryOut]:
     """List all categories ordered by name."""
     async with get_connection_context() as conn:
-        rows = await conn.execute("SELECT id, name FROM categories ORDER BY name")
-        rows = await cur.fetchall() if False else None  # placeholder
-    # Actually need proper async iteration
-    async with get_connection_context() as conn:
         cur = await conn.execute("SELECT id, name FROM categories ORDER BY name")
         rows = await cur.fetchall()
         return [CategoryOut(id=row["id"], name=row["name"]) for row in rows]
@@ -309,7 +305,7 @@ async def summary_monthly_by_category() -> dict:
 async def list_budgets() -> List[BudgetOut]:
     """List all budgets."""
     async with get_connection_context() as conn:
-        rows = await conn.execute(
+        cur = await conn.execute(
             "SELECT id, category_id, month, limit_amount FROM budgets ORDER BY month, category_id"
         )
         rows = await cur.fetchall()
@@ -398,51 +394,147 @@ async def get_budget_spending(month: str) -> dict:
 # Receipts
 # =============================================================================
 
+
 async def upload_receipt(expense_id: int, filename: str, file_bytes: bytes) -> dict:
     """Upload a receipt file for an expense."""
-    conn = get_connection()
-    try:
-        exp = conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,)).fetchone()
+    async with get_connection_context() as conn:
+        exp = await conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,))
+        exp = await cur.fetchone()
         if exp is None:
             raise not_found_error("Expense")
         safe_name = filename.replace("/", "_").replace(chr(92), "_")
         file_path = RECEIPTS_DIR / f"expense_{expense_id}_{safe_name}"
         file_path.write_bytes(file_bytes)
-        cur = conn.execute(
+        cur = await conn.execute(
             "INSERT INTO receipts (expense_id, filename, file_path, uploaded_at) VALUES (?, ?, ?, ?)",
             (expense_id, filename, str(file_path), date.today().isoformat()),
         )
-        conn.commit()
+        await conn.commit()
         rec_id = cur.lastrowid
-        row = conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE id = ?", (rec_id,)).fetchone()
+        cur = await conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE id = ?", (rec_id,))
+        row = await cur.fetchone()
         return {"id": row["id"], "expense_id": row["expense_id"], "filename": row["filename"], "file_path": row["file_path"], "uploaded_at": row["uploaded_at"]}
-    finally:
-        conn.close()
 
 
 async def list_receipts(expense_id: int) -> list:
     """List receipts for an expense."""
-    conn = get_connection()
-    try:
-        rows = conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE expense_id = ? ORDER BY uploaded_at DESC", (expense_id,)).fetchall()
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT id, expense_id, filename, file_path, uploaded_at FROM receipts WHERE expense_id = ? ORDER BY uploaded_at DESC", (expense_id,))
+        rows = await cur.fetchall()
         return [{"id": r["id"], "expense_id": r["expense_id"], "filename": r["filename"], "file_path": r["file_path"], "uploaded_at": r["uploaded_at"]} for r in rows]
-    finally:
-        conn.close()
 
 
 async def delete_receipt(receipt_id: int) -> bool:
     """Delete a receipt."""
-    conn = get_connection()
-    try:
-        row = conn.execute("SELECT file_path FROM receipts WHERE id = ?", (receipt_id,)).fetchone()
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT file_path FROM receipts WHERE id = ?", (receipt_id,))
+        row = await cur.fetchone()
         if row is None:
             raise not_found_error("Receipt")
         try:
             Path(row["file_path"]).unlink()
         except FileNotFoundError:
             pass
-        cur = conn.execute("DELETE FROM receipts WHERE id = ?", (receipt_id,))
-        conn.commit()
+        cur = await conn.execute("DELETE FROM receipts WHERE id = ?", (receipt_id,))
+        await conn.commit()
         return cur.rowcount > 0
-    finally:
-        conn.close()
+
+
+# =============================================================================
+# Settings
+# =============================================================================
+
+async def get_all_settings() -> dict:
+    """Get all settings as a dictionary."""
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT key, value FROM user_settings")
+        rows = await cur.fetchall()
+        return {r["key"]: r["value"] for r in rows}
+
+
+async def get_setting(key: str) -> str | None:
+    """Get a single setting value by key."""
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT value FROM user_settings WHERE key = ?", (key,))
+        row = await cur.fetchone()
+        return row["value"] if row else None
+
+
+async def set_setting(key: str, value: str) -> None:
+    """Set or update a setting value."""
+    async with get_connection_context() as conn:
+        await conn.execute(
+            "INSERT INTO user_settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+        await conn.commit()
+
+
+async def delete_setting(key: str) -> bool:
+    """Delete a setting by key."""
+    async with get_connection_context() as conn:
+        cur = await conn.execute("SELECT key FROM user_settings WHERE key = ?", (key,))
+        existing = await cur.fetchone()
+        if existing is None:
+            return False
+        await conn.execute("DELETE FROM user_settings WHERE key = ?", (key,))
+        await conn.commit()
+        return True
+
+
+# =============================================================================
+# Recurring expenses
+# =============================================================================
+
+async def generate_recurring_expenses() -> list:
+    """Generate next month's instances for recurring expenses."""
+    from datetime import date, timedelta
+
+    async with get_connection_context() as conn:
+        cur = await conn.execute(
+            "SELECT id, title, category_id, amount, expense_date, status, recurrence_type "
+            "FROM expenses WHERE recurring = 1 AND recurrence_type = 'monthly'"
+        )
+        rows = await cur.fetchall()
+
+        created = []
+        today = date.today()
+        if today.month == 12:
+            next_month = date(today.year + 1, 1, 1)
+        else:
+            next_month = date(today.year, today.month + 1, 1)
+
+        for row in rows:
+            orig_date = date.fromisoformat(row["expense_date"])
+            try:
+                next_date = date(next_month.year, next_month.month, orig_date.day)
+            except ValueError:
+                if next_month.month == 12:
+                    following = date(next_month.year + 1, 1, 1)
+                else:
+                    following = date(next_month.year, next_month.month + 1, 1)
+                next_date = following - timedelta(days=1)
+
+            cur = await conn.execute(
+                "SELECT id FROM expenses WHERE title = ? AND category_id = ? AND amount = ? AND expense_date = ? AND recurring = 1",
+                (row["title"], row["category_id"], row["amount"], next_date.isoformat()),
+            )
+            existing = await cur.fetchone()
+            if existing:
+                continue
+
+            cur = await conn.execute(
+                "INSERT INTO expenses (title, category_id, amount, expense_date, status, recurring, recurrence_type) "
+                "VALUES (?, ?, ?, ?, ?, 1, 'monthly')",
+                (row["title"], row["category_id"], row["amount"], next_date.isoformat(), row["status"]),
+            )
+            created.append({
+                "id": cur.lastrowid,
+                "title": row["title"],
+                "amount": row["amount"],
+                "expense_date": next_date.isoformat(),
+            })
+
+        await conn.commit()
+        return created
