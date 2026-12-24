@@ -68,6 +68,15 @@ def init_db(db_path: str | Path = DB_PATH) -> None:
             );
             """
         )
+        # Add recurring columns if they don't exist (for existing databases)
+        try:
+            conn.execute("ALTER TABLE expenses ADD COLUMN recurring INTEGER NOT NULL DEFAULT 0 CHECK(recurring IN (0, 1))")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+        try:
+            conn.execute("ALTER TABLE expenses ADD COLUMN recurrence_type TEXT DEFAULT NULL CHECK(recurrence_type IN ('monthly', NULL))")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
         existing = conn.execute("SELECT COUNT(*) AS c FROM categories").fetchone()["c"]
         if existing == 0:
             conn.executemany(
