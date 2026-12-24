@@ -38,9 +38,14 @@ def render():
         st.text_input("Sum", key="sum", placeholder="For example: 120+45*2")
         for row in KEYS:
             for column, key in zip(st.columns(4), row):
-                column.button(key, key=f"key_{key}", on_click=press, args=(key,),
-                              type="primary" if key == "=" else "secondary",
-                              width='stretch')
+                column.button(
+                    key,
+                    key=f"key_{key}",
+                    on_click=press,
+                    args=(key,),
+                    type="primary" if key == "=" else "secondary",
+                    width="stretch",
+                )
 
         if "sum_error" in st.session_state:
             st.error(st.session_state["sum_error"])
@@ -52,6 +57,6 @@ def render():
         except ValueError:
             return
         st.markdown(f"Answer: **{money(result) if result >= 0 else result}**")
-        if result > 0 and st.button("Use as expense amount", width='stretch'):
+        if result > 0 and st.button("Use as expense amount", width="stretch"):
             st.session_state["prefill_amount"] = float(result)
             st.switch_page(st.session_state["add_page"])

@@ -31,7 +31,7 @@ def render():
         status = right.radio("Status", ["Planned", "Paid"], horizontal=True, key=f"new_status_{n}")
         recurring = st.checkbox("Recurring expense", key=f"new_recurring_{n}", help="Mark this as a recurring expense (e.g., monthly rent)")
         recurrence_type = st.selectbox("Recurrence", ["monthly"], key=f"new_recurrence_{n}", disabled=not recurring) if recurring else "monthly"
-        sent = st.form_submit_button("Add expense", type="primary", width='stretch')
+        sent = st.form_submit_button("Add expense", type="primary", width="stretch")
 
     if not sent:
         return
@@ -43,10 +43,15 @@ def render():
         st.error("Choose a date.")
     else:
         st.session_state["pending_receipt_title"] = title.strip()
-        data, err = create_expense(title.strip(), ids[category], round(float(amount), 2),
-                                   day.isoformat(), status,
-                                   recurring=recurring,
-                                   recurrence_type=recurrence_type if recurring else None)
+        data, err = create_expense(
+            title.strip(),
+            ids[category],
+            round(float(amount), 2),
+            day.isoformat(),
+            status,
+            recurring=recurring,
+            recurrence_type=recurrence_type if recurring else None,
+        )
         if err:
             st.error(err)
         else:
@@ -60,7 +65,7 @@ def render():
 st.divider()
 st.subheader("Generate recurring expenses")
 st.caption("Create next month's instances for recurring expenses (e.g., rent, subscriptions).")
-if st.button("Generate recurring expenses", width='stretch', key="gen_recurring_btn"):
+if st.button("Generate recurring expenses", width="stretch", key="gen_recurring_btn"):
     _, err = generate_recurring()
     if err:
         st.error(err)

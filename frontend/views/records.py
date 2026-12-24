@@ -10,9 +10,13 @@ import streamlit as st
 from frontend.api_client import (
     create_category,
     delete_expense,
+    delete_receipt,
     get_categories,
     get_expenses,
+    import_expenses,
+    list_receipts,
     update_expense,
+    upload_receipt,
 )
 from frontend.ui import money
 
@@ -25,7 +29,8 @@ def finish(message: str):
 
 
 @st.dialog("Edit expense")
-def edit_dialog(exp, cats):
+def edit_dialog(exp: dict, cats: list):
+    """Edit an existing expense."""
     names = [c["name"] for c in cats]
     ids = {c["name"]: c["id"] for c in cats}
     current = next((c["name"] for c in cats if c["id"] == exp["category_id"]), names[0])
@@ -33,24 +38,37 @@ def edit_dialog(exp, cats):
 
     title = st.text_input("Title", value=exp["title"], key=f"title_{key}")
     category = st.selectbox("Category", names, index=names.index(current), key=f"cat_{key}")
-    amount = st.number_input("Amount (₹)", value=float(exp["amount"]), min_value=0.01,
-                             step=1.0, format="%.2f", key=f"amount_{key}")
-    day = st.date_input("Date", value=date.fromisoformat(exp["expense_date"]),
-                        format="DD/MM/YYYY", key=f"date_{key}")
+    amount = st.number_input(
+        "Amount (₹)",
+        value=float(exp["amount"]),
+        min_value=0.01,
+        step=1.0,
+        format="%.2f",
+        key=f"amount_{key}",
+    )
+    day = st.date_input(
+        "Date",
+        value=date.fromisoformat(exp["expense_date"]),
+        format="DD/MM/YYYY",
+        key=f"date_{key}",
+    )
     status = st.radio("Status", ["Planned", "Paid"], horizontal=True,
                       index=0 if exp["status"] == "Planned" else 1, key=f"status_{key}")
 
-    if st.button("Save changes", type="primary", width='stretch', key=f"save_{key}"):
+    if st.button("Save changes", type="primary", width="stretch", key=f"save_{key}"):
         if not title.strip():
             st.error("Enter a title.")
             return
-        _, err = update_expense(key, {
-            "title": title.strip(),
-            "category_id": ids[category],
-            "amount": round(float(amount), 2),
-            "expense_date": day.isoformat(),
-            "status": status,
-        })
+        _, err = update_expense(
+            key,
+            {
+                "title": title.strip(),
+                "category_id": ids[category],
+                "amount": round(float(amount), 2),
+                "expense_date": day.isoformat(),
+                "status": status,
+            },
+        )
         if err:
             st.error(err)
         else:
@@ -58,23 +76,25 @@ def edit_dialog(exp, cats):
 
 
 @st.dialog("Delete expense")
-def delete_dialog(exp):
-    st.write(f"Delete **{exp['title']}** ({money(exp['amount'])})? You cannot undo this.")
+def delete_dialog(exp: dict):
+    """Confirm deletion of an expense."""
+    st.write(f"Delete **{exp['title']}** ({money(exp['amount'])}? You cannot undo this.")
     yes, no = st.columns(2)
-    if yes.button("Delete", type="primary", width='stretch'):
+    if yes.button("Delete", type="primary", width="stretch"):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
         else:
             finish("Expense deleted")
-    if no.button("Keep it", width='stretch'):
+    if no.button("Keep it", width="stretch"):
         st.rerun()
 
 
 @st.dialog("Add category")
 def add_category_dialog():
+    """Add a new category."""
     new_name = st.text_input("Category name", placeholder="For example: Utilities")
-    if st.button("Create category", type="primary", width='stretch'):
+    if st.button("Create category", type="primary", width="stretch"):
         if not new_name.strip():
             st.error("Enter a category name.")
             return
@@ -84,6 +104,14 @@ def add_category_dialog():
         else:
             st.success(f"Added category '{new_name.strip()}'.")
             st.rerun()
+
+
+@st.dialog("Receipt details")
+def receipt_dialog(expense_id: int, receipts: list):
+    """Show receipts for an expense."""
+    st.write(f"Receipts for expense {expense_id}:")
+    for r in receipts:
+        st.write(f"- {r['filename']} ({r['uploaded_at']})")
 
 
 def render():
@@ -101,7 +129,7 @@ def render():
     with st.expander("Manage categories", expanded=False):
         col_add, col_btn = st.columns([4, 1])
         col_add.text_input("New category name", key="new_cat_name", placeholder="For example: Utilities")
-        if col_btn.button("Add", width='stretch', key="add_cat_btn"):
+        if col_add.button("Add", use_container_width=True, key="add_cat_btn"):
             name = st.session_state.get("new_cat_name", "").strip()
             if not name:
                 st.error("Enter a category name.")
@@ -122,33 +150,10 @@ def render():
     text = search.text_input("Search title", placeholder="For example: lunch")
     chosen_category = category.selectbox("Category", ["All"] + list(names.values()))
     chosen_status = status.selectbox("Status", ["All", "Planned", "Paid"])
-    # Quick date presets
-    today = date.today()
-    presets = st.columns(5)
-    preset_labels = ["All time", "Last 7 days", "Last 30 days", "This month", "Custom"]
-    for i, label in enumerate(preset_labels):
-        if presets[i].button(label, width='stretch', key=f"preset_{label}"):
-            st.session_state["date_preset"] = label
-            if label == "All time":
-                st.session_state["preset_from"] = None
-                st.session_state["preset_to"] = None
-            elif label == "Last 7 days":
-                st.session_state["preset_from"] = today - pd.Timedelta(days=7)
-                st.session_state["preset_to"] = today
-            elif label == "Last 30 days":
-                st.session_state["preset_from"] = today - pd.Timedelta(days=30)
-                st.session_state["preset_to"] = today
-            elif label == "This month":
-                st.session_state["preset_from"] = today.replace(day=1)
-                st.session_state["preset_to"] = today
-            st.rerun()
-
     with st.expander("Filter by date or amount"):
         a, b = st.columns(2)
-        default_from = st.session_state.get("preset_from")
-        default_to = st.session_state.get("preset_to")
-        date_from = a.date_input("From date", value=default_from, format="DD/MM/YYYY", key="date_from_input")
-        date_to = b.date_input("To date", value=default_to, format="DD/MM/YYYY", key="date_to_input")
+        date_from = a.date_input("From date", value=None, format="DD/MM/YYYY")
+        date_to = b.date_input("To date", value=None, format="DD/MM/YYYY")
         amount_min = a.number_input("Smallest amount (₹)", value=None, min_value=0.0)
         amount_max = b.number_input("Largest amount (₹)", value=None, min_value=0.0)
 
@@ -189,7 +194,7 @@ def render():
         data=csv_data,
         file_name="expenses.csv",
         mime="text/csv",
-        width='stretch',
+        use_container_width=True,
     )
 
     # --- Import CSV ---
@@ -204,7 +209,7 @@ def render():
         data=sample_csv,
         file_name="expenses_template.csv",
         mime="text/csv",
-        width='stretch',
+        use_container_width=True,
     )
     uploaded = st.file_uploader("Import expenses CSV", type=["csv"], key="import_csv_uploader")
     if uploaded is not None:
@@ -234,7 +239,7 @@ def render():
     event = st.dataframe(
         styled,
         hide_index=True,
-        width='stretch',
+        use_container_width=True,
         on_select="rerun",
         selection_mode="single-row",
         column_config={"Date": st.column_config.DateColumn(format="DD MMM YYYY")},
@@ -248,27 +253,14 @@ def render():
     exp = expenses[picked[0]]
     label, edit, delete = st.columns([4, 1, 1], vertical_alignment="center")
     label.markdown(f"Selected: **{exp['title']}**")
-    if edit.button("Edit", width='stretch'):
+    if edit.button("Edit", use_container_width=True):
         edit_dialog(exp, cats)
-    
-    # Two-step delete: first click arms, second click confirms
-    pending_delete_id = st.session_state.get("pending_delete_id")
-    if pending_delete_id == exp["id"]:
-        if delete.button("Delete again to confirm", width='stretch', type="primary"):
-            _, err = delete_expense(exp["id"])
-            if err:
-                st.error(err)
-            else:
-                st.session_state["pending_delete_id"] = None
-                finish("Expense deleted")
-        if delete.button("Cancel", width='stretch'):
-            st.session_state["pending_delete_id"] = None
-            st.rerun()
-        st.caption("⚠️ Click Delete again within a few seconds to confirm, or click Cancel.")
-    else:
-        if delete.button("Delete", width='stretch'):
-            st.session_state["pending_delete_id"] = exp["id"]
-            st.rerun()
+    if delete.button("Delete", type="primary", width="stretch"):
+        _, err = delete_expense(exp["id"])
+        if err:
+            st.error(err)
+        else:
+            finish("Expense deleted")
 
     # --- Receipts for selected expense ---
     st.divider()
@@ -280,7 +272,7 @@ def render():
         for r in receipts:
             col_r, col_d = st.columns([6, 1])
             col_r.caption(f"📄 {r['filename']}  ({r['uploaded_at']})")
-            if col_d.button("Delete", key=f"del_receipt_{r['id']}", width='stretch'):
+            if col_d.button("Delete", key=f"del_receipt_{r['id']}", width="stretch"):
                 _, err = delete_receipt(r["id"])
                 if err:
                     st.error(err)

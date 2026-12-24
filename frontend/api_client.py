@@ -1,59 +1,94 @@
 """API client for Personal Expense Tracker frontend.
 
-All backend communication goes through these functions. No direct database access.
+All backend communication goes through these functions using httpx with
+connection pooling for better performance.
 """
 
 from typing import Any, Dict, List, Optional, Tuple
-import requests
+import httpx
 
 BASE_URL = "http://127.0.0.1:8000"
 
+# Shared HTTP client with connection pooling
+_client: Optional[httpx.AsyncClient] = None
 
-def _api_error(message: str) -> Tuple[None, str]:
-    return None, message
+
+async def get_client() -> httpx.AsyncClient:
+    """Get or create a shared HTTP client with connection pooling."""
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(
+            timeout=httpx.Timeout(10.0),
+            limits=httpx.Limits(max_keepalive_connections=20, max_connections=100),
+        )
+    return _client
 
 
-def health_check() -> Tuple[Optional[Dict], Optional[str]]:
+async def close_client() -> None:
+    """Close the HTTP client."""
+    global _client
+    if _client is not None:
+        await _client.aclose()
+        _client = None
+
+
+async def _request(method: str, path: str, **kwargs) -> Tuple[Optional[Any], Optional[str]]:
+    """Make an API request with error handling."""
     try:
-        r = requests.get(f"{BASE_URL}/health", timeout=3)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"API returned status {r.status_code}"
-    except requests.exceptions.ConnectionError:
+        client = await get_client()
+        r = await client.request(method, f"{BASE_URL}{path}", **kwargs)
+        if r.status_code == 200 or r.status_code == 201:
+            if r.headers.get("content-type", "").startswith("application/json"):
+                return r.json(), None
+            return r.text, None
+        if r.status_code == 422:
+            body = r.json()
+            return None, body.get("error", {}).get("message", "Invalid input")
+        if r.status_code == 404:
+            body = r.json()
+            return None, body.get("error", {}).get("message", "Not found")
+        return None, f"Request failed: {r.status_code}"
+    except httpx.ConnectError:
         return None, "API is not running"
-    except requests.exceptions.RequestException as e:
+    except httpx.RequestError as e:
         return None, f"API error: {e}"
 
 
-def get_categories() -> Tuple[Optional[List[Dict]], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/categories", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load categories: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+# --- Health ---
+
+async def health_check() -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", "/health")
 
 
-def create_category(name: str) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/categories", json={"name": name}, timeout=10)
-        if r.status_code == 201:
-            return r.json(), None
-        if r.status_code == 422:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Invalid category")
-        return None, f"Failed to create category: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+# --- Categories ---
+
+async def get_categories() -> Tuple[Optional[List[Dict]], Optional[str]]:
+    return await _request("GET", "/categories")
 
 
-def create_expense(title: str, category_id: int, amount: float,
-                   expense_date: str, status: str,
-                   recurring: bool = False,
-                   recurrence_type: Optional[str] = None) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/expenses", json={
+async def create_category(name: str) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("POST", "/categories", json={"name": name})
+
+
+async def delete_category(category_id: int) -> Tuple[None, Optional[str]]:
+    return await _request("DELETE", f"/categories/{category_id}")
+
+
+# --- Expenses ---
+
+async def create_expense(
+    title: str,
+    category_id: int,
+    amount: float,
+    expense_date: str,
+    status: str,
+    recurring: bool = False,
+    recurrence_type: Optional[str] = None,
+) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request(
+        "POST",
+        "/expenses",
+        json={
             "title": title,
             "category_id": category_id,
             "amount": amount,
@@ -61,269 +96,205 @@ def create_expense(title: str, category_id: int, amount: float,
             "status": status,
             "recurring": recurring,
             "recurrence_type": recurrence_type,
-        }, timeout=10)
-        if r.status_code == 201:
-            return r.json(), None
-        if r.status_code == 422:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Invalid expense")
-        if r.status_code == 404:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Category not found")
-        return None, f"Failed to create expense: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+        },
+    )
 
 
-def get_expenses(text: Optional[str] = None, category: Optional[str] = None,
-                 status: Optional[str] = None, date_from: Optional[str] = None,
-                 date_to: Optional[str] = None,
-                 amount_min: Optional[float] = None,
-                 amount_max: Optional[float] = None
-                 ) -> Tuple[Optional[List[Dict]], Optional[str]]:
+async def get_expenses(
+    text: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    amount_min: Optional[float] = None,
+    amount_max: Optional[float] = None,
+    offset: int = 0,
+    limit: int = 100,
+) -> Tuple[Optional[List[Dict]], Optional[str]]:
     params: Dict[str, Any] = {}
-    if text: params["text"] = text
-    if category: params["category"] = category
-    if status: params["status"] = status
-    if date_from: params["date_from"] = date_from
-    if date_to: params["date_to"] = date_to
-    if amount_min is not None: params["amount_min"] = amount_min
-    if amount_max is not None: params["amount_max"] = amount_max
-    try:
-        r = requests.get(f"{BASE_URL}/expenses", params=params, timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load expenses: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+    if text:
+        params["text"] = text.strip()
+    if category:
+        params["category"] = category
+    if status:
+        params["status"] = status
+    if date_from:
+        params["date_from"] = date_from
+    if date_to:
+        params["date_to"] = date_to
+    if amount_min is not None:
+        params["amount_min"] = amount_min
+    if amount_max is not None:
+        params["amount_max"] = amount_max
+    if offset:
+        params["offset"] = offset
+    if limit != 100:
+        params["limit"] = limit
+    return await _request("GET", "/expenses", params=params)
 
 
-def get_expense(expense_id: int) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/expenses/{expense_id}", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        if r.status_code == 404:
-            return None, "Expense not found"
-        return None, f"Failed to load expense: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def count_expenses(
+    text: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    amount_min: Optional[float] = None,
+    amount_max: Optional[float] = None,
+) -> Tuple[Optional[int], Optional[str]]:
+    params: Dict[str, Any] = {}
+    if text:
+        params["text"] = text.strip()
+    if category:
+        params["category"] = category
+    if status:
+        params["status"] = status
+    if date_from:
+        params["date_from"] = date_from
+    if date_to:
+        params["date_to"] = date_to
+    if amount_min is not None:
+        params["amount_min"] = amount_min
+    if amount_max is not None:
+        params["amount_max"] = amount_max
+    return await _request("GET", "/expenses/count", params=params)
 
 
-def update_expense(expense_id: int, fields: Dict[str, Any]) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.put(f"{BASE_URL}/expenses/{expense_id}", json=fields, timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        if r.status_code == 404:
-            return None, "Expense not found"
-        if r.status_code == 422:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Invalid update")
-        return None, f"Failed to update expense: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def get_expense(expense_id: int) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", f"/expenses/{expense_id}")
 
 
-def delete_expense(expense_id: int) -> Tuple[bool, Optional[str]]:
-    try:
-        r = requests.delete(f"{BASE_URL}/expenses/{expense_id}", timeout=10)
-        if r.status_code == 204:
-            return True, None
-        if r.status_code == 404:
-            return False, "Expense not found"
-        return False, f"Failed to delete expense: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return False, str(e)
+async def update_expense(
+    expense_id: int,
+    updates: Dict[str, Any],
+) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("PUT", f"/expenses/{expense_id}", json=updates)
 
 
-def get_status_counts() -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/summary/status-counts", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load status counts: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def delete_expense(expense_id: int) -> Tuple[None, Optional[str]]:
+    return await _request("DELETE", f"/expenses/{expense_id}")
 
 
-def get_monthly_by_category() -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/summary/monthly-by-category", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load monthly totals: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+# --- Summary ---
+
+async def summary_status_counts() -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", "/summary/status-counts")
+
+
+async def summary_monthly_by_category() -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", "/summary/monthly-by-category")
 
 
 # --- Budgets ---
 
-
-def get_budgets() -> Tuple[Optional[List[Dict]], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/budgets", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load budgets: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def get_budgets() -> Tuple[Optional[List[Dict]], Optional[str]]:
+    return await _request("GET", "/budgets")
 
 
-def create_budget(category_id: int, month: str, limit_amount: float) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/budgets", json={
-            "category_id": category_id,
-            "month": month,
-            "limit_amount": limit_amount,
-        }, timeout=10)
-        if r.status_code == 201:
-            return r.json(), None
-        if r.status_code == 422:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Invalid budget")
-        return None, f"Failed to create budget: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def create_budget(
+    category_id: int,
+    month: str,
+    limit_amount: float,
+) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request(
+        "POST",
+        "/budgets",
+        json={"category_id": category_id, "month": month, "limit_amount": limit_amount},
+    )
 
 
-def update_budget(budget_id: int, limit_amount: float) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.put(f"{BASE_URL}/budgets/{budget_id}", json={
-            "limit_amount": limit_amount,
-        }, timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to update budget: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def update_budget(
+    budget_id: int,
+    limit_amount: float,
+) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request(
+        "PUT",
+        f"/budgets/{budget_id}",
+        json={"limit_amount": limit_amount},
+    )
 
 
-def delete_budget(budget_id: int) -> Tuple[None, Optional[str]]:
-    try:
-        r = requests.delete(f"{BASE_URL}/budgets/{budget_id}", timeout=10)
-        if r.status_code == 204:
-            return None, None
-        return None, f"Failed to delete budget: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def delete_budget(budget_id: int) -> Tuple[None, Optional[str]]:
+    return await _request("DELETE", f"/budgets/{budget_id}")
 
 
-def get_budget_spending(month: str) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/budgets/{month}/spending", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load budget spending: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def get_budget_spending(month: str) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", f"/budgets/{month}/spending")
 
 
 # --- Receipts ---
 
-
-def upload_receipt(expense_id: int, file_bytes: bytes, filename: str) -> Tuple[Optional[Dict], Optional[str]]:
+async def upload_receipt(
+    expense_id: int,
+    file_bytes: bytes,
+    filename: str,
+) -> Tuple[Optional[Dict], Optional[str]]:
     try:
+        client = await get_client()
         files = {"file": (filename, file_bytes)}
-        r = requests.post(f"{BASE_URL}/expenses/{expense_id}/receipt", files=files, timeout=30)
+        r = await client.post(f"{BASE_URL}/expenses/{expense_id}/receipt", files=files, timeout=30)
         if r.status_code == 201:
             return r.json(), None
         if r.status_code == 422:
             body = r.json()
             return None, body.get("error", {}).get("message", "Invalid receipt")
         return None, f"Failed to upload receipt: {r.status_code}"
-    except requests.exceptions.RequestException as e:
+    except httpx.RequestException as e:
         return None, str(e)
 
 
-def list_receipts(expense_id: int) -> Tuple[Optional[List[Dict]], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/expenses/{expense_id}/receipts", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load receipts: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def list_receipts(
+    expense_id: int,
+) -> Tuple[Optional[List[Dict]], Optional[str]]:
+    return await _request("GET", f"/expenses/{expense_id}/receipts")
 
 
-def delete_receipt(receipt_id: int) -> Tuple[None, Optional[str]]:
-    try:
-        r = requests.delete(f"{BASE_URL}/receipts/{receipt_id}", timeout=10)
-        if r.status_code == 204:
-            return None, None
-        return None, f"Failed to delete receipt: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def delete_receipt(
+    receipt_id: int,
+) -> Tuple[None, Optional[str]]:
+    return await _request("DELETE", f"/receipts/{receipt_id}")
 
 
-# --- Recurring expenses ---
+# --- Recurring ---
+
+async def mark_recurring(
+    expense_id: int,
+    recurrence_type: str = "monthly",
+) -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request(
+        "POST",
+        f"/expenses/{expense_id}/recurring",
+        params={"recurrence_type": recurrence_type},
+    )
 
 
-def mark_recurring(expense_id: int, recurrence_type: str = "monthly") -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/expenses/{expense_id}/recurring", params={"recurrence_type": recurrence_type}, timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to mark recurring: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
-
-
-def generate_recurring() -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/expenses/recurring/generate", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to generate recurring: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def generate_recurring() -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("POST", "/expenses/recurring/generate")
 
 
 # --- Settings ---
 
-
-def get_settings() -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/settings", timeout=10)
-        if r.status_code == 200:
-            return r.json(), None
-        return None, f"Failed to load settings: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def get_settings() -> Tuple[Optional[Dict], Optional[str]]:
+    return await _request("GET", "/settings")
 
 
-def get_setting(key: str) -> Tuple[Optional[str], Optional[str]]:
-    try:
-        r = requests.get(f"{BASE_URL}/settings/{key}", timeout=10)
-        if r.status_code == 200:
-            return r.json()["value"], None
-        return None, None
-    except requests.exceptions.RequestException:
-        return None, None
+async def get_setting(key: str) -> Tuple[Optional[str], Optional[str]]:
+    result, err = await _request("GET", f"/settings/{key}")
+    if err:
+        return None, err
+    if result:
+        return result.get("value"), None
+    return None, None
 
 
-def set_setting(key: str, value: str) -> Tuple[None, Optional[str]]:
-    try:
-        r = requests.post(f"{BASE_URL}/settings/{key}", params={"value": value}, timeout=10)
-        if r.status_code == 200:
-            return None, None
-        return None, f"Failed to set setting: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def set_setting(
+    key: str,
+    value: str,
+) -> Tuple[None, Optional[str]]:
+    return await _request("POST", f"/settings/{key}", params={"value": value})
 
 
-# --- Import Expenses ---
-
-
-def import_expenses(file_bytes: bytes, filename: str) -> Tuple[Optional[Dict], Optional[str]]:
-    try:
-        files = {"file": (filename, file_bytes)}
-        r = requests.post(f"{BASE_URL}/expenses/import", files=files, timeout=30)
-        if r.status_code == 200:
-            return r.json(), None
-        if r.status_code == 400:
-            body = r.json()
-            return None, body.get("error", {}).get("message", "Import failed")
-        return None, f"Import failed: {r.status_code}"
-    except requests.exceptions.RequestException as e:
-        return None, str(e)
+async def delete_setting(
+    key: str,
+) -> Tuple[None, Optional[str]]:
+    return await _request("DELETE", f"/settings/{key}")

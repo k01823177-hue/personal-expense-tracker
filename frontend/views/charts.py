@@ -16,7 +16,7 @@ RUPEES = alt.Axis(labelExpr="'₹' + format(datum.value, ',')", tickCount=5)
 
 
 def draw(chart):
-    st.altair_chart(chart.properties(background="transparent"), width='stretch')
+    st.altair_chart(chart.properties(background="transparent"), width="stretch")
 
 
 def render():
@@ -30,7 +30,7 @@ def render():
         st.info("Add an expense to see charts.")
         return
 
-    names = {c["id"]: c["name"] for c in cats}
+    names = {c["name"]: c["id"] for c in cats}
     data = pd.DataFrame({
         "date": [e["expense_date"] for e in expenses],
         "month": [e["expense_date"][:7] for e in expenses],
@@ -41,44 +41,61 @@ def render():
 
     months = sorted(data["month"].unique(), reverse=True)
     current = date.today().strftime("%Y-%m")
-    month = st.selectbox("Month", months, format_func=month_name,
-                         index=months.index(current) if current in months else 0)
+    month = st.selectbox(
+        "Month",
+        months,
+        format_func=month_name,
+        index=months.index(current) if current in months else 0,
+    )
     chosen = data[data["month"] == month]
 
     with st.container(key="glass_daily"):
         st.subheader("Spending by day")
         daily = chosen.groupby(["date", "status"], as_index=False)["amount"].sum()
         daily["day"] = [date.fromisoformat(d).strftime("%d %b") for d in daily["date"]]
-        draw(alt.Chart(daily).mark_bar(cornerRadius=5, size=22).encode(
-            x=alt.X("day:N", title=None, sort=alt.SortField("date"), axis=alt.Axis(labelAngle=0)),
-            y=alt.Y("amount:Q", title=None, axis=RUPEES),
-            color=alt.Color("status:N", title=None, scale=STATUS_COLOURS,
-                            legend=alt.Legend(orient="top")),
-            tooltip=["day", "status", alt.Tooltip("amount:Q", format=",.2f")],
-        ).properties(height=260))
+        draw(
+            alt.Chart(daily)
+            .mark_bar(cornerRadius=5, size=22)
+            .encode(
+                x=alt.X("day:N", title=None, sort=alt.SortField("date"), axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("amount:Q", title=None, axis=RUPEES),
+                color=alt.Color("status:N", title=None, scale=STATUS_COLOURS, legend=alt.Legend(orient="top")),
+                tooltip=["day", "status", alt.Tooltip("amount:Q", format=",.2f")],
+            )
+            .properties(height=260)
+        )
 
     left, right = st.columns(2)
     with left, st.container(key="glass_share"):
         st.subheader("Share by category")
         share = chosen.groupby("category", as_index=False)["amount"].sum()
-        draw(alt.Chart(share).mark_arc(innerRadius=54, outerRadius=88, cornerRadius=5, padAngle=0.02).encode(
-            theta="amount:Q",
-            color=alt.Color("category:N", title=None, scale=alt.Scale(range=CATEGORY_COLOURS),
-                            legend=alt.Legend(orient="bottom", columns=3)),
-            tooltip=["category", alt.Tooltip("amount:Q", format=",.2f")],
-        ).properties(height=300))
-        top = share.loc[share["amount"].idxmax()]
-        st.caption(f"Biggest: {top['category']}, {money(top['amount'])}")
+        draw(
+            alt.Chart(share)
+            .mark_arc(innerRadius=54, outerRadius=88, cornerRadius=5, padAngle=0.02)
+            .encode(
+                theta="amount:Q",
+                color=alt.Color("category:N", title=None, scale=alt.Scale(range=CATEGORY_COLOURS), legend=alt.Legend(orient="bottom", columns=3)),
+                tooltip=["category", alt.Tooltip("amount:Q", format=",.2f")],
+            )
+            .properties(height=300)
+        )
+        if len(share) > 0:
+            top = share.loc[share["amount"].idxmax()]
+            st.caption(f"Biggest: {top['category']}, {money(top['amount'])}")
 
     with right, st.container(key="glass_months"):
         st.subheader("Month by month")
-        monthly = data.groupby(["month", "status"], as_index=False)["amount"].sum()
+        monthly = chosen.groupby(["month", "status"], as_index=False)["amount"].sum()
         monthly["name"] = [date.fromisoformat(m + "-01").strftime("%b %Y") for m in monthly["month"]]
-        draw(alt.Chart(monthly).mark_bar(cornerRadius=5, size=30).encode(
-            x=alt.X("name:N", title=None, sort=alt.SortField("month"), axis=alt.Axis(labelAngle=0)),
-            y=alt.Y("amount:Q", title=None, axis=RUPEES),
-            color=alt.Color("status:N", title=None, scale=STATUS_COLOURS,
-                            legend=alt.Legend(orient="bottom")),
-            tooltip=["name", "status", alt.Tooltip("amount:Q", format=",.2f")],
-        ).properties(height=260))
+        draw(
+            alt.Chart(monthly)
+            .mark_bar(cornerRadius=5, size=30)
+            .encode(
+                x=alt.X("name:N", title=None, sort=alt.SortField("month"), axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("amount:Q", title=None, axis=RUPEES),
+                color=alt.Color("status:N", title=None, scale=STATUS_COLOURS, legend=alt.Legend(orient="bottom")),
+                tooltip=["name", "status", alt.Tooltip("amount:Q", format=",.2f")],
+            )
+            .properties(height=260)
+        )
         st.caption(f"All months together: {money(data['amount'].sum())}")

@@ -16,6 +16,11 @@ A digital Personal Expense Tracker built with **Python, Streamlit, FastAPI, SQLi
 7. **Charts** — Spending by day, share by category, month-by-month trends
 8. **Calculator** — Built-in calculator for quick sums
 9. **Dark glass design** — Modern liquid-glass UI with dark theme
+10. **Budget tracking** — Set monthly spending limits per category with progress bars
+11. **Receipt attachments** — Attach photos/PDFs to expenses
+12. **CSV import/export** — Import/export expenses via CSV
+13. **Recurring expenses** — Mark expenses as recurring, auto-generate next month's instances
+14. **Settings** — Currency and date format preferences
 
 ## Tech Stack
 
@@ -40,9 +45,9 @@ expense-tracker/
 ├── frontend/
 │   ├── __init__.py
 │   ├── app.py           # Streamlit app + navigation
-│   ├── api_client.py    # REST API calls
-│   ├── calc.py          # Calculator logic
-│   ├── ui.py            # Shared colours, CSS, money formatting
+│   ├── api_client.py    # REST API calls (httpx with connection pooling)
+│   ├── calc.py          # Calculator logic (safe evaluation)
+│   ├── ui.py            # Shared colours, CSS glass theme, money formatting
 │   ├── static/          # Fonts (Plex) and static assets
 │   └── views/
 │       ├── __init__.py
@@ -50,15 +55,14 @@ expense-tracker/
 │       ├── calculator.py
 │       ├── charts.py
 │       ├── dashboard.py
-│       └── records.py
+│       ├── records.py
+│       └── settings.py
 ├── tests/
 │   ├── conftest.py
 │   ├── test_calculator.py   # Calculator tests
 │   ├── test_validation.py   # Database constraint tests
 │   ├── test_schemas.py      # Pydantic schema tests
 │   └── test_endpoints.py    # API endpoint tests
-├── .streamlit/
-│   └── config.toml        # Dark theme + static serving
 ├── docs/
 │   ├── screenshots/       # Screenshots of every screen
 │   └── report/
@@ -70,7 +74,6 @@ expense-tracker/
 ├── PROGRESS.md            # Project progress tracker
 ├── PROMPT_LOG.md          # AI-assisted development log
 └── .gitignore
-```
 
 ## Quick Start
 
@@ -95,16 +98,6 @@ python -m streamlit run frontend/app.py --server.port 8501
 
 Then open http://localhost:8501 in your browser.
 
-## Pages
-
-- **Overview** — Status counts, monthly totals by category, latest expenses
-- **Charts** — Spending by day, share by category, month-by-month trends
-- **Expenses** — All records table with search, filters, edit and delete
-- **Add expense** — Add a new expense form
-- **Calculator** — Built-in calculator
-
-Search and filter now live on the **Expenses** page (title, category, status, date range, amount range).
-
 ## API Endpoints
 
 | Method | Path | Description |
@@ -112,22 +105,41 @@ Search and filter now live on the **Expenses** page (title, category, status, da
 | GET | /health | Server health check |
 | GET | /categories | List all categories |
 | POST | /categories | Add a category |
+| DELETE | /categories/{id} | Delete a category |
 | POST | /expenses | Add an expense |
 | GET | /expenses | List/search/filter expenses |
+| GET | /expenses/count | Count expenses with filters |
 | GET | /expenses/{id} | Get one expense |
 | PUT | /expenses/{id} | Edit an expense |
 | DELETE | /expenses/{expense_id} | Delete an expense |
+| POST | /expenses/{id}/recurring | Mark expense as recurring |
+| POST | /expenses/recurring/generate | Generate recurring expenses |
+| POST | /expenses/{id}/receipt | Attach receipt |
+| GET | /expenses/{id}/receipts | List receipts |
+| GET | /receipts/{id}/file | Download receipt |
+| DELETE | /receipts/{id} | Delete receipt |
 | GET | /summary/status-counts | Count by status |
 | GET | /summary/monthly-by-category | Monthly totals by category |
+| GET | /budgets | List budgets |
+| POST | /budgets | Add budget |
+| PUT | /budgets/{id} | Update budget |
+| DELETE | /budgets/{id} | Delete budget |
+| GET | /budgets/{month}/spending | Monthly spending by category |
+| GET | /settings | List settings |
+| GET | /settings/{key} | Get setting |
+| POST | /settings/{key} | Set setting |
+| DELETE | /settings/{key} | Delete setting |
 
 Interactive API docs: http://localhost:8000/docs
 
 ## Database
 
-`expenses.db` (SQLite) with two tables:
-
+`expenses.db` (SQLite) with tables:
 - **categories**: id, name (unique, case-insensitive). Seeded: Food, Travel, Bills, Shopping, Other
-- **expenses**: id, title, category_id (FK), amount (> 0), expense_date (YYYY-MM-DD), status (Planned/Paid, default Planned)
+- **expenses**: id, title, category_id (FK), amount (> 0), expense_date (YYYY-MM-DD), status (Planned/Paid, default Planned), recurring, recurrence_type
+- **budgets**: id, category_id (FK), month, limit_amount
+- **receipts**: id, expense_id (FK), filename, file_path, uploaded_at
+- **user_settings**: key, value
 
 `PRAGMA foreign_keys=ON` is enforced on every connection.
 
@@ -139,6 +151,7 @@ Interactive API docs: http://localhost:8000/docs
 - Status: Planned or Paid only
 - Unknown category rejected
 - All errors return: `{"error": {"code", "message", "fields"}}`
+- Rate limiting applied to all endpoints
 
 ## Testing
 
@@ -152,10 +165,11 @@ Interactive API docs: http://localhost:8000/docs
 
 See `docs/screenshots/`:
 - 01_overview.png — Status counts + monthly totals chart
-- 02_charts.png — Spending by day and category share
+- 02_add_expense.png — Add expense form
 - 03_expenses.png — Table with search, filters, edit/delete
-- 04_add_expense.png — Add expense form
+- 04_add_expense.png — Add expense form (dark theme)
 - 05_calculator.png — Built-in calculator
+- 06_docs.png — FastAPI /docs
 
 ## GitHub
 

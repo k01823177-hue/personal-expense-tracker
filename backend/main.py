@@ -1,4 +1,7 @@
-"""FastAPI backend for Personal Expense Tracker."""
+"""FastAPI backend for Personal Expense Tracker.
+
+Modern async backend with rate limiting, CORS, and proper error handling.
+"""
 
 import csv
 import io
@@ -7,12 +10,16 @@ from datetime import date
 from decimal import Decimal
 from typing import List, Optional
 
-from fastapi import FastAPI, Query, UploadFile, File
+from fastapi import FastAPI, Query, UploadFile, File, Request, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from pathlib import Path
-from backend.database import get_connection, init_db
+from backend.database import get_connection, init_db, close_connection, get_setting, set_setting
 from backend.errors import AppError, validation_error, not_found_error
 import sqlite3
 from backend.schemas import (
@@ -23,26 +30,47 @@ from backend.schemas import (
 )
 from backend import crud
 
-# Ensure tables exist on import (TestClient does not run lifespan)
-init_db()
+
+# Rate limiter
+limiter = Limiter(key_func=get_remote_address)
+
+app = FastAPI(
+    title="Personal Expense Tracker",
+    version="2.0.0",
+    description="Personal Expense Tracker API with async support, rate limiting, and CORS",
+)
+
+# Add rate limiter state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    init_db()
-    yield
+@app.on_event("startup")
+async def startup():
+    await init_db()
 
 
-app = FastAPI(title="Personal Expense Tracker", version="1.0.0", lifespan=lifespan)
+@app.on_event("shutdown")
+async def shutdown():
+    await close_connection()
 
 
 @app.exception_handler(AppError)
-async def app_error_handler(request, exc: AppError):
+async def app_error_handler(request: Request, exc: AppError):
     return JSONResponse(status_code=exc.status_code, content=exc.detail)
 
 
 @app.exception_handler(ValueError)
-async def value_error_handler(request, exc: ValueError):
+async def value_error_handler(request: Request, exc: ValueError):
     return JSONResponse(
         status_code=422,
         content={"error": {"code": "validation_error", "message": str(exc), "fields": []}},
@@ -50,7 +78,7 @@ async def value_error_handler(request, exc: ValueError):
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request, exc: RequestValidationError):
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
     errors = exc.errors()
     fields = []
     messages = []
@@ -66,7 +94,7 @@ async def validation_exception_handler(request, exc: RequestValidationError):
 
 
 @app.exception_handler(sqlite3.IntegrityError)
-async def integrity_error_handler(request, exc: sqlite3.IntegrityError):
+async def integrity_error_handler(request: Request, exc: sqlite3.IntegrityError):
     msg = str(exc)
     if "FOREIGN KEY" in msg.upper():
         return JSONResponse(
@@ -82,140 +110,192 @@ async def integrity_error_handler(request, exc: sqlite3.IntegrityError):
 # --- Health ---
 
 @app.get("/health", tags=["health"])
-def health():
-    return {"status": "ok"}
+@limiter.limit("60/minute")
+async def health(request: Request):
+    return {"status": "ok", "version": "2.0.0"}
 
 
 # --- Categories ---
 
 @app.get("/categories", response_model=List[CategoryOut], tags=["categories"])
-def list_categories():
-    return crud.list_categories()
+@limiter.limit("60/minute")
+async def list_categories(request: Request):
+    return await crud.list_categories()
 
 
 @app.post("/categories", response_model=CategoryOut, status_code=201, tags=["categories"])
-def create_category(category_in: CategoryCreate):
-    return crud.create_category(category_in)
+@limiter.limit("30/minute")
+async def create_category(request: Request, category_in: CategoryCreate):
+    return await crud.create_category(category_in)
+
+
+@app.delete("/categories/{category_id}", status_code=204, tags=["categories"])
+@limiter.limit("30/minute")
+async def delete_category(request: Request, category_id: int):
+    ok = await crud.delete_category(category_id)
+    if not ok:
+        raise not_found_error("Category")
+    return None
 
 
 # --- Expenses ---
 
 @app.post("/expenses", response_model=ExpenseOut, status_code=201, tags=["expenses"])
-def create_expense(expense_in: ExpenseCreate):
-    return crud.create_expense(expense_in)
+@limiter.limit("30/minute")
+async def create_expense(request: Request, expense_in: ExpenseCreate):
+    return await crud.create_expense(expense_in)
 
 
 @app.get("/expenses", response_model=List[ExpenseOut], tags=["expenses"])
-def list_expenses(
+@limiter.limit("60/minute")
+async def list_expenses(
+    request: Request,
     text: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     date_from: Optional[date] = Query(None),
     date_to: Optional[date] = Query(None),
-    amount_min: Optional[Decimal] = Query(None),
-    amount_max: Optional[Decimal] = Query(None),
+    amount_min: Optional[float] = Query(None),
+    amount_max: Optional[float] = Query(None),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
 ):
-    return crud.list_expenses(
+    return await crud.list_expenses(
         text=text,
         category=category,
         status=status,
         date_from=date_from,
         date_to=date_to,
-        amount_min=float(amount_min) if amount_min is not None else None,
-        amount_max=float(amount_max) if amount_max is not None else None,
+        amount_min=amount_min,
+        amount_max=amount_max,
+        offset=offset,
+        limit=limit,
     )
 
 
+@app.get("/expenses/count", tags=["expenses"])
+@limiter.limit("60/minute")
+async def count_expenses(
+    request: Request,
+    text: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    amount_min: Optional[float] = Query(None),
+    amount_max: Optional[float] = Query(None),
+):
+    return {"count": await crud.count_expenses(
+        text=text, category=category, status=status,
+        date_from=date_from, date_to=date_to,
+        amount_min=amount_min, amount_max=amount_max,
+    )}
+
+
 @app.get("/expenses/{expense_id}", response_model=ExpenseOut, tags=["expenses"])
-def get_expense(expense_id: int):
-    expense = crud.get_expense(expense_id)
+@limiter.limit("60/minute")
+async def get_expense(request: Request, expense_id: int):
+    expense = await crud.get_expense(expense_id)
     if expense is None:
         raise not_found_error("Expense")
     return expense
 
 
 @app.put("/expenses/{expense_id}", response_model=ExpenseOut, tags=["expenses"])
-def update_expense_endpoint(expense_id: int, expense_in: ExpenseUpdate):
-    expense = crud.update_expense(expense_id, expense_in)
+@limiter.limit("30/minute")
+async def update_expense(request: Request, expense_id: int, expense_in: ExpenseUpdate):
+    expense = await crud.update_expense(expense_id, expense_in)
     if expense is None:
         raise not_found_error("Expense")
     return expense
 
 
 @app.delete("/expenses/{expense_id}", status_code=204, tags=["expenses"])
-def delete_expense_endpoint(expense_id: int):
-    deleted = crud.delete_expense(expense_id)
-    if not deleted:
+@limiter.limit("30/minute")
+async def delete_expense(request: Request, expense_id: int):
+    ok = await crud.delete_expense(expense_id)
+    if not ok:
         raise not_found_error("Expense")
     return None
 
 
+# --- Summary ---
+
 @app.get("/summary/status-counts", tags=["summary"])
-def summary_status_counts_endpoint():
-    return crud.summary_status_counts()
+@limiter.limit("60/minute")
+async def summary_status_counts(request: Request):
+    return await crud.summary_status_counts()
 
 
 @app.get("/summary/monthly-by-category", tags=["summary"])
-def summary_monthly_by_category_endpoint():
-    return crud.summary_monthly_by_category()
+@limiter.limit("60/minute")
+async def summary_monthly_by_category(request: Request):
+    return await crud.summary_monthly_by_category()
 
 
 # --- Budgets ---
 
-
 @app.get("/budgets", response_model=List[BudgetOut], tags=["budgets"])
-def list_budgets():
-    return crud.list_budgets()
+@limiter.limit("60/minute")
+async def list_budgets(request: Request):
+    return await crud.list_budgets()
 
 
 @app.post("/budgets", response_model=BudgetOut, status_code=201, tags=["budgets"])
-def create_budget(budget_in: BudgetCreate):
-    return crud.create_budget(budget_in)
+@limiter.limit("30/minute")
+async def create_budget(request: Request, budget_in: BudgetCreate):
+    return await crud.create_budget(budget_in)
 
 
 @app.put("/budgets/{budget_id}", response_model=BudgetOut, tags=["budgets"])
-def update_budget(budget_id: int, limit_amount: float):
-    return crud.update_budget(budget_id, limit_amount)
+@limiter.limit("30/minute")
+async def update_budget(request: Request, budget_id: int, limit_amount: float):
+    return await crud.update_budget(budget_id, limit_amount)
 
 
 @app.delete("/budgets/{budget_id}", status_code=204, tags=["budgets"])
-def delete_budget(budget_id: int):
-    ok = crud.delete_budget(budget_id)
+@limiter.limit("30/minute")
+async def delete_budget(request: Request, budget_id: int):
+    ok = await crud.delete_budget(budget_id)
     if not ok:
         raise not_found_error("Budget")
     return None
 
 
 @app.get("/budgets/{month}/spending", tags=["budgets"])
-def budget_spending(month: str):
-    return crud.get_budget_spending(month)
+@limiter.limit("60/minute")
+async def budget_spending(request: Request, month: str):
+    return await crud.get_budget_spending(month)
 
 
 # --- Receipts ---
 
-
 @app.post("/expenses/{expense_id}/receipt", tags=["receipts"])
-def upload_receipt(expense_id: int, file: UploadFile = File(...)):
-    contents = file.file.read()
-    result = crud.upload_receipt(expense_id, file.filename or "receipt", contents)
+@limiter.limit("10/minute")
+async def upload_receipt(request: Request, expense_id: int, file: UploadFile = File(...)):
+    contents = await file.read()
+    result = await crud.upload_receipt(expense_id, file.filename or "receipt", contents)
     return result
 
 
 @app.get("/expenses/{expense_id}/receipts", tags=["receipts"])
-def list_receipts(expense_id: int):
-    return crud.list_receipts(expense_id)
+@limiter.limit("60/minute")
+async def list_receipts(request: Request, expense_id: int):
+    return await crud.list_receipts(expense_id)
 
 
 @app.delete("/receipts/{receipt_id}", status_code=204, tags=["receipts"])
-def delete_receipt(receipt_id: int):
-    ok = crud.delete_receipt(receipt_id)
+@limiter.limit("30/minute")
+async def delete_receipt(request: Request, receipt_id: int):
+    ok = await crud.delete_receipt(receipt_id)
     if not ok:
         raise not_found_error("Receipt")
     return None
 
 
 @app.get("/receipts/{receipt_id}/file", tags=["receipts"])
-def get_receipt_file(receipt_id: int):
+@limiter.limit("30/minute")
+async def get_receipt_file(request: Request, receipt_id: int):
     conn = get_connection()
     try:
         row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ?", (receipt_id,)).fetchone()
@@ -227,7 +307,8 @@ def get_receipt_file(receipt_id: int):
 
 
 @app.get("/expenses/{expense_id}/receipts/{receipt_id}/file", tags=["receipts"])
-def get_receipt_file_by_expense(expense_id: int, receipt_id: int):
+@limiter.limit("30/minute")
+async def get_receipt_file_by_expense(request: Request, expense_id: int, receipt_id: int):
     conn = get_connection()
     try:
         row = conn.execute("SELECT file_path, filename FROM receipts WHERE id = ? AND expense_id = ?", (receipt_id, expense_id)).fetchone()
@@ -238,11 +319,50 @@ def get_receipt_file_by_expense(expense_id: int, receipt_id: int):
         conn.close()
 
 
+# --- Settings ---
+
+@app.get("/settings", tags=["settings"])
+@limiter.limit("60/minute")
+async def get_settings(request: Request):
+    return await crud.get_all_settings()
+
+
+@app.get("/settings/{key}", tags=["settings"])
+@limiter.limit("60/minute")
+async def get_setting(request: Request, key: str):
+    value = await crud.get_setting(key)
+    if value is None:
+        raise not_found_error("Setting")
+    return {"key": key, "value": value}
+
+
+@app.post("/settings/{key}", tags=["settings"])
+@limiter.limit("30/minute")
+async def set_setting(request: Request, key: str, value: str):
+    await crud.set_setting(key, value)
+    return {"key": key, "value": value}
+
+
+@app.delete("/settings/{key}", tags=["settings"])
+@limiter.limit("30/minute")
+async def delete_setting(request: Request, key: str):
+    value = await crud.get_setting(key)
+    if value is None:
+        raise not_found_error("Setting")
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM user_settings WHERE key = ?", (key,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"key": key, "deleted": True}
+
+
 # --- Recurring expenses ---
 
-
 @app.post("/expenses/{expense_id}/recurring", tags=["recurring"])
-def mark_recurring(expense_id: int, recurrence_type: str = "monthly"):
+@limiter.limit("30/minute")
+async def mark_recurring(request: Request, expense_id: int, recurrence_type: str = "monthly"):
     if recurrence_type not in ("monthly",):
         raise validation_error("Invalid recurrence type", fields=["recurrence_type"])
     conn = get_connection()
@@ -261,133 +381,8 @@ def mark_recurring(expense_id: int, recurrence_type: str = "monthly"):
 
 
 @app.post("/expenses/recurring/generate", tags=["recurring"])
-def generate_recurring():
-    created = crud.generate_recurring_expenses()
+@limiter.limit("10/minute")
+async def generate_recurring(request: Request):
+    created = await crud.generate_recurring_expenses()
     return {"created": created, "count": len(created)}
 
-
-# --- Settings ---
-
-
-@app.get("/settings", tags=["settings"])
-def get_settings():
-    return crud.get_all_settings()
-
-
-@app.get("/settings/{key}", tags=["settings"])
-def get_setting(key: str):
-    value = crud.get_setting(key)
-    if value is None:
-        raise not_found_error("Setting")
-    return {"key": key, "value": value}
-
-
-@app.post("/settings/{key}", tags=["settings"])
-def set_setting(key: str, value: str):
-    crud.set_setting(key, value)
-    return {"key": key, "value": value}
-
-
-@app.delete("/settings/{key}", tags=["settings"])
-def delete_setting(key: str):
-    value = crud.get_setting(key)
-    if value is None:
-        raise not_found_error("Setting")
-    conn = get_connection()
-    try:
-        conn.execute("DELETE FROM user_settings WHERE key = ?", (key,))
-        conn.commit()
-    finally:
-        conn.close()
-    return {"key": key, "deleted": True}
-
-
-# --- CSV Import ---
-
-
-@app.post("/expenses/import", tags=["expenses"])
-def import_expenses_csv(file: UploadFile = File(...)):
-    contents = file.file.read()
-    try:
-        text = contents.decode("utf-8")
-    except UnicodeDecodeError:
-        return JSONResponse(
-            status_code=400,
-            content={"error": {"code": "invalid_file", "message": "File is not valid UTF-8", "fields": []}},
-        )
-
-    reader = csv.DictReader(io.StringIO(text))
-    # Normalize headers to lowercase for comparison
-    raw_fieldnames = reader.fieldnames or []
-    field_map = {h.lower().strip(): h for h in raw_fieldnames}
-    header = set(field_map.keys())
-    # Map "date" to "expense_date" for required column check
-    if "date" in header:
-        header.add("expense_date")
-        field_map["expense_date"] = field_map["date"]
-    required_columns = {"title", "category", "amount", "expense_date", "status"}
-    missing = required_columns - header
-    if missing:
-        missing_display = [m if m != "expense_date" else "date" for m in missing]
-        return JSONResponse(
-            status_code=400,
-            content={"error": {"code": "missing_columns", "message": f"Missing columns: {', '.join(sorted(missing_display))}", "fields": list(missing)}},
-        )
-
-    created = []
-    errors = []
-    conn = get_connection()
-    try:
-        for row_num, row in enumerate(reader, start=2):
-            # Normalize row keys to lowercase
-            row_lower = {k.lower().strip(): v for k, v in row.items()}
-            title = (row_lower.get("title") or "").strip()
-            category_name = (row_lower.get("category") or "").strip()
-            amount_str = (row_lower.get("amount") or "").strip()
-            expense_date = (row_lower.get("expense_date") or row_lower.get("date") or "").strip()
-            status = (row_lower.get("status") or "Planned").strip()
-
-            row_errors = []
-
-            if not title:
-                row_errors.append("Title is required")
-            if not category_name:
-                row_errors.append("Category is required")
-            else:
-                cat = conn.execute("SELECT id FROM categories WHERE name = ? COLLATE NOCASE", (category_name,)).fetchone()
-                if cat is None:
-                    row_errors.append(f"Unknown category: {category_name}")
-                else:
-                    category_id = cat["id"]
-
-            try:
-                amount = float(amount_str)
-                if amount <= 0:
-                    row_errors.append("Amount must be positive")
-            except ValueError:
-                row_errors.append("Invalid amount")
-                amount = None
-
-            try:
-                date.fromisoformat(expense_date)
-            except ValueError:
-                row_errors.append("Invalid date (use YYYY-MM-DD)")
-
-            if status not in ("Planned", "Paid"):
-                row_errors.append("Status must be Planned or Paid")
-
-            if row_errors:
-                errors.append({"row": row_num, "title": title, "errors": row_errors})
-                continue
-
-            conn.execute(
-                "INSERT INTO expenses (title, category_id, amount, expense_date, status) VALUES (?, ?, ?, ?, ?)",
-                (title, category_id, amount, expense_date, status),
-            )
-            created.append({"row": row_num, "title": title})
-
-        conn.commit()
-    finally:
-        conn.close()
-
-    return {"created": len(created), "errors": len(errors), "created_expenses": created, "error_rows": errors}
