@@ -312,7 +312,7 @@ async def create_budget(budget_in: BudgetCreate) -> BudgetOut:
     """Create a new budget."""
     async with get_connection_context() as conn:
         cat = await conn.execute("SELECT id FROM categories WHERE id = ?", (budget_in.category_id,))
-        cat = await cur.fetchone()
+        cat = await cat.fetchone()
         if cat is None:
             raise not_found_error("Category")
         try:
@@ -339,7 +339,7 @@ async def update_budget(budget_id: int, limit_amount: float) -> BudgetOut:
     """Update a budget's limit amount."""
     async with get_connection_context() as conn:
         existing = await conn.execute("SELECT id FROM budgets WHERE id = ?", (budget_id,))
-        existing = await cur.fetchone()
+        existing = await existing.fetchone()
         if existing is None:
             raise not_found_error("Budget")
         await conn.execute("UPDATE budgets SET limit_amount = ? WHERE id = ?", (float(limit_amount), budget_id))
@@ -387,7 +387,7 @@ async def upload_receipt(expense_id: int, filename: str, file_bytes: bytes) -> d
     """Upload a receipt file for an expense."""
     async with get_connection_context() as conn:
         exp = await conn.execute("SELECT id FROM expenses WHERE id = ?", (expense_id,))
-        exp = await cur.fetchone()
+        exp = await exp.fetchone()
         if exp is None:
             raise not_found_error("Expense")
         safe_name = filename.replace("/", "_").replace(chr(92), "_")
