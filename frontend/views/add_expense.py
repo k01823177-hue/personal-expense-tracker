@@ -25,6 +25,8 @@ def render():
     if "prefill_amount" in st.session_state:
         st.session_state[f"new_amount_{n}"] = st.session_state.pop("prefill_amount")
 
+    # Add expense form card
+    st.markdown('<div class="glass sheet" style="padding:1.5rem 1.75rem;">', unsafe_allow_html=True)
     st.markdown('<div class="section-label">New expense</div>', unsafe_allow_html=True)
     with st.form(f"add_{n}"):
         title = st.text_input("Title", placeholder="For example: Bus pass", key=f"new_title_{n}")
@@ -37,6 +39,8 @@ def render():
         recurring = st.checkbox("Recurring expense", key=f"new_recurring_{n}", help="Mark this as a recurring expense (e.g., monthly rent)")
         recurrence_type = st.selectbox("Recurrence", ["monthly"], key=f"new_recurrence_{n}", disabled=not recurring) if recurring else "monthly"
         sent = st.form_submit_button("Add expense", type="primary", use_container_width=True)
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
     if not sent:
         return
