@@ -427,6 +427,75 @@ hr, [data-testid="stDivider"] {
     color: #22D3EE !important;
 }
 
+/* ===== CALCULATOR KEYPAD ===== */
+
+[data-testid="stKey-glass_calc"] {
+    overflow: hidden !important;
+    border-radius: 20px !important;
+}
+
+[data-testid="stKey-glass_calc"] [data-testid="stButton"] button {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    padding: 0.6rem 0.7rem !important;
+    font-size: 0.875rem !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+}
+
+/* Primary (=) button: same padding as secondary to prevent overflow */
+[data-testid="stKey-glass_calc"] [data-testid^="stButton-primary"] button,
+[data-testid="stKey-glass_calc"] .stButton > button[kind="primary"] {
+    padding: 0.6rem 0.7rem !important;
+    border-radius: 8px !important;
+}
+
+/* ===== PROJECT MENU / TOP NAVIGATION ===== */
+
+/* Navigation container wrapper */
+div[data-testid="stSidebarNav"] {
+    background: rgba(255, 255, 255, 0.04) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    padding: 0.75rem !important;
+    margin: 0.5rem 1rem 1.5rem 1rem !important;
+}
+
+/* Navigation links */
+a[data-testid="stSidebarNavLink"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 8px !important;
+    color: #94A3B8 !important;
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    padding: 0.6rem 1rem !important;
+    transition: all 0.2s ease !important;
+    margin: 0 0.25rem !important;
+    display: block !important;
+    text-align: left !important;
+}
+
+a[data-testid="stSidebarNavLink"]:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #E2E8F0 !important;
+}
+
+/* Active navigation link */
+a[data-testid="stSidebarNavLink"][aria-current="page"],
+a[data-testid="stSidebarNavLink"].active,
+.st-emotion-cache-1b8efss {
+    background: linear-gradient(135deg, #22D3EE 0%, #10B981 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.35) !important;
+}
+
 /* ===== RESPONSIVE ===== */
 
 @media (max-width: 768px) {
