@@ -38,7 +38,7 @@ def render():
         status = right.radio("Status", ["Planned", "Paid"], horizontal=True, key=f"new_status_{n}")
         recurring = st.checkbox("Recurring expense", key=f"new_recurring_{n}", help="Mark this as a recurring expense (e.g., monthly rent)")
         recurrence_type = st.selectbox("Recurrence", ["monthly"], key=f"new_recurrence_{n}", disabled=not recurring) if recurring else "monthly"
-        sent = st.form_submit_button("Add expense", type="primary", use_container_width=True)
+        sent = st.form_submit_button("Add expense", type="primary", width='stretch')
 
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -77,7 +77,7 @@ def render():
         '</p>',
         unsafe_allow_html=True,
     )
-    if st.button("Generate recurring expenses", use_container_width=True, key="gen_recurring_btn"):
+    if st.button("Generate recurring expenses", width='stretch', key="gen_recurring_btn"):
         _, err = generate_recurring()
         if err:
             st.error(err)

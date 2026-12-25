@@ -56,7 +56,7 @@ def edit_dialog(exp: dict, cats: list):
     status = st.radio("Status", ["Planned", "Paid"], horizontal=True,
                       index=0 if exp["status"] == "Planned" else 1, key=f"status_{key}")
 
-    if st.button("Save changes", type="primary", use_container_width=True, key=f"save_{key}"):
+    if st.button("Save changes", type="primary", width='stretch', key=f"save_{key}"):
         if not title.strip():
             st.error("Enter a title.")
             return
@@ -88,13 +88,13 @@ def delete_dialog(exp: dict):
         unsafe_allow_html=True,
     )
     yes, no = st.columns(2)
-    if yes.button("Delete", type="primary", use_container_width=True):
+    if yes.button("Delete", type="primary", width='stretch'):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
         else:
             finish("Expense deleted")
-    if no.button("Keep it", use_container_width=True):
+    if no.button("Keep it", width='stretch'):
         st.rerun()
 
 
@@ -103,7 +103,7 @@ def add_category_dialog():
     """Add a new category."""
     st.markdown('<div class="section-label">New category</div>', unsafe_allow_html=True)
     new_name = st.text_input("Category name", placeholder="For example: Utilities")
-    if st.button("Create category", type="primary", use_container_width=True):
+    if st.button("Create category", type="primary", width='stretch'):
         if not new_name.strip():
             st.error("Enter a category name.")
             return
@@ -143,7 +143,7 @@ def render():
         st.markdown('<div class="section-label">Categories</div>', unsafe_allow_html=True)
         col_add, col_btn = st.columns([4, 1])
         col_add.text_input("New category name", key="new_cat_name", placeholder="For example: Utilities")
-        if col_add.button("Add", use_container_width=True, key="add_cat_btn"):
+        if col_add.button("Add", width='stretch', key="add_cat_btn"):
             name = st.session_state.get("new_cat_name", "").strip()
             if not name:
                 st.error("Enter a category name.")
@@ -223,7 +223,7 @@ def render():
         data=csv_data,
         file_name="expenses.csv",
         mime="text/csv",
-        use_container_width=True,
+        width='stretch',
     )
 
     # --- Import CSV ---
@@ -238,7 +238,7 @@ def render():
         data=sample_csv,
         file_name="expenses_template.csv",
         mime="text/csv",
-        use_container_width=True,
+        width='stretch',
     )
     uploaded = st.file_uploader("Import expenses CSV", type=["csv"], key="import_csv_uploader")
     if uploaded is not None:
@@ -268,7 +268,7 @@ def render():
     event = st.dataframe(
         styled,
         hide_index=True,
-        use_container_width=True,
+        width='stretch',
         on_select="rerun",
         selection_mode="single-row",
         column_config={"Date": st.column_config.DateColumn(format="DD MMM YYYY")},
@@ -286,9 +286,9 @@ def render():
     st.markdown('<div class="glass sheet" style="padding:1rem 1.25rem; margin-top:1rem;">', unsafe_allow_html=True)
     col_l, col_e, col_d = st.columns([3, 1, 1], vertical_alignment="center")
     col_l.markdown(f"Selected: <strong>{exp['title']}</strong>", unsafe_allow_html=True)
-    if col_e.button("Edit", use_container_width=True):
+    if col_e.button("Edit", width='stretch'):
         edit_dialog(exp, cats)
-    if col_d.button("Delete", type="primary", use_container_width=True):
+    if col_d.button("Delete", type="primary", width='stretch'):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
@@ -310,7 +310,7 @@ def render():
                 f'<span class="muted" style="font-size:0.8rem;">({r["uploaded_at"]})</span>',
                 unsafe_allow_html=True,
             )
-            if col_d.button("Delete", key=f"del_receipt_{r['id']}", use_container_width=True):
+            if col_d.button("Delete", key=f"del_receipt_{r['id']}", width='stretch'):
                 _, err = delete_receipt(r["id"])
                 if err:
                     st.error(err)

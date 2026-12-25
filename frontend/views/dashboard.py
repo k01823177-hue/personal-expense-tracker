@@ -26,7 +26,7 @@ def set_budget_dialog(cats: list, month: str):
     category = st.selectbox("Category", names)
     limit_amount = st.number_input("Limit (₹)", value=None, min_value=0.01, step=100.0, format="%.2f")
 
-    if st.button("Set budget", type="primary", use_container_width=True):
+    if st.button("Set budget", type="primary", width='stretch'):
         if limit_amount is None or limit_amount <= 0:
             st.error("Enter a limit greater than 0.")
             return
@@ -161,7 +161,7 @@ def render():
     st.markdown('<div class="section-label">Set new budget</div>', unsafe_allow_html=True)
     col_b, col_add = st.columns([4, 1])
     col_b.text_input("Category name", key="new_budget_cat", placeholder="For example: Food")
-    if col_add.button("Set budget", use_container_width=True, key="add_budget_btn"):
+    if col_add.button("Set budget", width='stretch', key="add_budget_btn"):
         set_budget_dialog(cats, month)
     st.markdown('</div>', unsafe_allow_html=True)
 
