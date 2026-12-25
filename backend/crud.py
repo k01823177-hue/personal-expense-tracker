@@ -263,18 +263,6 @@ async def summary_status_counts() -> dict:
 async def summary_monthly_by_category() -> dict:
     """Monthly totals by category and status."""
     async with get_connection_context() as conn:
-        rows = await conn.execute(
-            """
-            SELECT substr(expense_date, 1, 7) AS month,
-                   c.name AS category,
-                   e.status,
-                   SUM(e.amount) AS total
-            FROM expenses e
-            JOIN categories c ON e.category_id = c.id
-            GROUP BY month, c.name, e.status
-            ORDER BY month, c.name, e.status
-            """
-        )
         cur = await conn.execute(
             """
             SELECT substr(expense_date, 1, 7) AS month,
@@ -377,7 +365,7 @@ async def delete_budget(budget_id: int) -> bool:
 async def get_budget_spending(month: str) -> dict:
     """Get spending per category for a given month (YYYY-MM)."""
     async with get_connection_context() as conn:
-        rows = await conn.execute(
+        cur = await conn.execute(
             """
             SELECT category_id, SUM(amount) AS total
             FROM expenses

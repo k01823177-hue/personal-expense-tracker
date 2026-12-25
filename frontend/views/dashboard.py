@@ -138,7 +138,7 @@ def render():
         for b in budgets:
             cat_name = names.get(b["category_id"], "?")
             limit_amt = float(b["limit_amount"])
-            spent = float(spending.get(str(b["category_id"]), 0))
+            spent = float(spending.get(b["category_id"], 0))
             left = limit_amt - spent
             pct = min(spent / limit_amt * 100, 100) if limit_amt > 0 else 0
             bar_color = "#10B981" if pct < 70 else "#F59E0B" if pct < 90 else "#EF4444"
