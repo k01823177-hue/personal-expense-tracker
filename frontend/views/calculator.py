@@ -40,20 +40,67 @@ def render():
     with middle, st.container(key="glass_calc"):
         st.markdown('<div class="section-label">Enter a sum</div>', unsafe_allow_html=True)
         st.text_input("Sum", key="sum", placeholder="For example: 120+45*2")
+
+        # Handle key press from HTML button click via query params
+        params = st.query_params
+        if "key" in params:
+            key = params["key"]
+            st.query_params.clear()
+            press(key)
+
+        # Render calculator keypad as HTML buttons for full styling control
+        st.markdown('<div class="calc-keypad">', unsafe_allow_html=True)
         for row in KEYS:
-            for column, key in zip(st.columns(4), row):
-                column.button(
-                    key,
-                    key=f"key_{key}",
-                    on_click=press,
-                    args=(key,),
-                    type="primary" if key == "=" else "secondary",
-                    use_container_width=True,
-                )
+            cols_html = ""
+            for key in row:
+                btn_class = "calc-btn-primary" if key == "=" else "calc-btn-secondary"
+                onclick = "window.location.href = window.location.pathname + '?key=' + encodeURIComponent('" + key + "')"
+                cols_html += '<button class="calc-btn ' + btn_class + '" onclick="' + onclick + '">' + key + '</button>'
+            st.markdown('<div class="calc-row">' + cols_html + '</div>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+
+        # Inline CSS for calculator buttons — full control over styling
+        st.markdown("""
+        <style>
+        .calc-keypad {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 0.5rem !important;
+            width: 100% !important;
+        }
+        .calc-btn {
+            width: 100% !important;
+            padding: 0.6rem 0.7rem !important;
+            font-size: 0.875rem !important;
+            border-radius: 8px !important;
+            border: none !important;
+            cursor: pointer !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #E2E8F0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-sizing: border-box !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        .calc-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12) !important;
+        }
+        .calc-btn-primary {
+            background: linear-gradient(135deg, #22D3EE 0%, #10B981 100%) !important;
+            color: #fff !important;
+        }
+        .calc-row {
+            display: flex !important;
+            gap: 0.5rem !important;
+            width: 100% !important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
 
         if "sum_error" in st.session_state:
             st.error(st.session_state["sum_error"])
-            return
         if not st.session_state.get("sum"):
             return
         try:

@@ -38,6 +38,30 @@ def main():
 
     page.run()
 
+    # Calculator keypad polish — injected after page.run() to override emotion CSS
+    st.markdown("""
+    <style>
+    div[data-testid="stKey-glass_calc"] button[data-testid="stBaseButton-secondary"],
+    div[data-testid="stKey-glass_calc"] button[data-testid="stBaseButton-primary"],
+    div[data-testid="stKey-glass_calc"] .stButton > button[kind="secondary"],
+    div[data-testid="stKey-glass_calc"] .stButton > button[kind="primary"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        padding: 0.6rem 0.7rem !important;
+        font-size: 0.875rem !important;
+        border-radius: 8px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
     # Navigation polish — inline styles with !important to override emotion CSS
     st.markdown("""
     <script>
