@@ -127,7 +127,7 @@ async def init_db(db_path: str | Path = DB_PATH) -> None:
         # Seed categories if empty
         existing = await conn.execute("SELECT COUNT(*) AS c FROM categories")
         count = (await existing.fetchone())["c"]
-        if existing == 0:
+        if count == 0:
             await conn.executemany(
                 "INSERT INTO categories (name) VALUES (?)",
                 [("Food",), ("Travel",), ("Bills",), ("Shopping",), ("Other",)],
@@ -209,7 +209,7 @@ def init_db_sync(db_path: str | Path | None = None) -> None:
 
 async def get_setting(key: str, default: str = None) -> Optional[str]:
     """Get a setting value from the database."""
-    async with get_connection_context(db_path) as conn:
+    async with get_connection_context() as conn:
         cursor = await conn.execute("SELECT value FROM user_settings WHERE key = ?", (key,))
         row = await cursor.fetchone()
         return row["value"] if row else default
@@ -217,7 +217,7 @@ async def get_setting(key: str, default: str = None) -> Optional[str]:
 
 async def set_setting(key: str, value: str) -> None:
     """Set a setting value in the database."""
-    async with get_connection_context(db_path) as conn:
+    async with get_connection_context() as conn:
         await conn.execute(
             "INSERT INTO user_settings (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -228,7 +228,7 @@ async def set_setting(key: str, value: str) -> None:
 
 async def get_all_settings() -> Dict[str, str]:
     """Get all settings as a dictionary."""
-    async with get_connection_context(db_path) as conn:
+    async with get_connection_context() as conn:
         cursor = await conn.execute("SELECT key, value FROM user_settings")
         rows = await cursor.fetchall()
         return {row["key"]: row["value"] for row in rows}
