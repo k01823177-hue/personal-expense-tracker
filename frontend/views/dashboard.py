@@ -129,7 +129,7 @@ def render():
     st.html(body)
 
     # Budgets section
-    st.subheader("Budgets vs spending")
+    st.markdown('<div class="section-label">Budgets vs spending</div>', unsafe_allow_html=True)
     budgets, berr = get_budgets()
     spending, serr = get_budget_spending(month)
     if not berr and not serr and budgets:
@@ -155,12 +155,15 @@ def render():
             )
         body += '</div>'
         st.html(body)
-        st.caption("Set a budget below.")
 
+    # Set budget form in a glass card
+    st.markdown('<div class="glass sheet" style="padding:1.25rem 1.75rem;">', unsafe_allow_html=True)
+    st.markdown('<div class="section-label">Set new budget</div>', unsafe_allow_html=True)
     col_b, col_add = st.columns([4, 1])
     col_b.text_input("Category name", key="new_budget_cat", placeholder="For example: Food")
     if col_add.button("Set budget", use_container_width=True, key="add_budget_btn"):
         set_budget_dialog(cats, month)
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.divider()
 

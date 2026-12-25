@@ -24,6 +24,9 @@ def render():
     current_currency = settings.get("currency", "₹")
     current_date_format = settings.get("date_format", "DD/MM/YYYY")
 
+    # Settings card
+    st.markdown('<div class="glass sheet" style="padding:1.5rem 1.75rem;">', unsafe_allow_html=True)
+
     st.markdown('<div class="section-label">Currency</div>', unsafe_allow_html=True)
     currency = st.selectbox(
         "Currency symbol",
@@ -52,6 +55,8 @@ def render():
             st.error(err)
         if not err:
             st.success("Settings saved.")
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.divider()
 

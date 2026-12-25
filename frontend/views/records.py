@@ -283,16 +283,18 @@ def render():
         )
         return
     exp = expenses[picked[0]]
-    label, edit, delete = st.columns([4, 1, 1], vertical_alignment="center")
-    label.markdown(f"Selected: <strong>{exp['title']}</strong>", unsafe_allow_html=True)
-    if edit.button("Edit", use_container_width=True):
+    st.markdown('<div class="glass sheet" style="padding:1rem 1.25rem; margin-top:1rem;">', unsafe_allow_html=True)
+    col_l, col_e, col_d = st.columns([3, 1, 1], vertical_alignment="center")
+    col_l.markdown(f"Selected: <strong>{exp['title']}</strong>", unsafe_allow_html=True)
+    if col_e.button("Edit", use_container_width=True):
         edit_dialog(exp, cats)
-    if delete.button("Delete", type="primary", use_container_width=True):
+    if col_d.button("Delete", type="primary", use_container_width=True):
         _, err = delete_expense(exp["id"])
         if err:
             st.error(err)
         else:
             finish("Expense deleted")
+    st.markdown('</div>', unsafe_allow_html=True)
 
     # --- Receipts for selected expense ---
     st.divider()

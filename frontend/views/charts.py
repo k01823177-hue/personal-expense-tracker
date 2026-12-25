@@ -57,54 +57,55 @@ def render():
     )
     chosen = data[data["month"] == month]
 
-    st.markdown('<div class="section-label">Spending by day</div>', unsafe_allow_html=True)
-    with st.container(key="glass_daily"):
+    # Three equal-width chart cards
+    c1, c2, c3 = st.columns(3)
+    with c1, st.container(key="glass_daily"):
+        st.markdown('<div class="section-label">Spending by day</div>', unsafe_allow_html=True)
         daily = chosen.groupby(["date", "status"], as_index=False)["amount"].sum()
         daily["day"] = [date.fromisoformat(d).strftime("%d %b") for d in daily["date"]]
         draw(
             alt.Chart(daily)
-            .mark_bar(cornerRadius=6, size=24)
+            .mark_bar(cornerRadius=6, size=16)
             .encode(
                 x=alt.X("day:N", title=None, sort=alt.SortField("date"), axis=alt.Axis(labelAngle=0)),
                 y=alt.Y("amount:Q", title=None, axis=RUPEES),
                 color=alt.Color("status:N", title=None, scale=STATUS_COLOURS, legend=alt.Legend(orient="top")),
                 tooltip=["day", "status", alt.Tooltip("amount:Q", format=",.2f")],
             )
-            .properties(height=260)
+            .properties(height=220)
         )
 
-    left, right = st.columns(2)
-    with left, st.container(key="glass_share"):
+    with c2, st.container(key="glass_share"):
         st.markdown('<div class="section-label">Share by category</div>', unsafe_allow_html=True)
         share = chosen.groupby("category", as_index=False)["amount"].sum()
         draw(
             alt.Chart(share)
-            .mark_arc(innerRadius=56, outerRadius=90, cornerRadius=6, padAngle=0.02)
+            .mark_arc(innerRadius=45, outerRadius=70, cornerRadius=6, padAngle=0.02)
             .encode(
                 theta="amount:Q",
                 color=alt.Color("category:N", title=None, scale=alt.Scale(range=CATEGORY_COLOURS), legend=alt.Legend(orient="bottom", columns=3)),
                 tooltip=["category", alt.Tooltip("amount:Q", format=",.2f")],
             )
-            .properties(height=300)
+            .properties(height=220)
         )
         if len(share) > 0:
             top = share.loc[share["amount"].idxmax()]
             st.caption(f"Biggest: {top['category']}, {money(top['amount'])}")
 
-    with right, st.container(key="glass_months"):
+    with c3, st.container(key="glass_months"):
         st.markdown('<div class="section-label">Month by month</div>', unsafe_allow_html=True)
         monthly = chosen.groupby(["month", "status"], as_index=False)["amount"].sum()
         monthly["name"] = [date.fromisoformat(m + "-01").strftime("%b %Y") for m in monthly["month"]]
         draw(
             alt.Chart(monthly)
-            .mark_bar(cornerRadius=6, size=30)
+            .mark_bar(cornerRadius=6, size=20)
             .encode(
                 x=alt.X("name:N", title=None, sort=alt.SortField("month"), axis=alt.Axis(labelAngle=0)),
                 y=alt.Y("amount:Q", title=None, axis=RUPEES),
                 color=alt.Color("status:N", title=None, scale=STATUS_COLOURS, legend=alt.Legend(orient="bottom")),
                 tooltip=["name", "status", alt.Tooltip("amount:Q", format=",.2f")],
             )
-            .properties(height=260)
+            .properties(height=220)
         )
         st.caption(f"All months together: {money(data['amount'].sum())}")
 
